@@ -53,6 +53,17 @@ const Store = (() => {
   let settings = { ...DEFAULT_SETTINGS };
   const listeners = new Set();
 
+  /* Derived views of `records`, rebuilt lazily after any change. Every render
+   * reads the live list many times over, so it is worked out once, not per call.
+   * Callers get the shared array: treat it as read-only. */
+  let liveCache = null;
+  let index = null;                  // id → record, tombstones included
+  const invalidate = () => { liveCache = null; index = null; };
+  const byId = id => {
+    if (!index) index = new Map(records.map(r => [r.id, r]));
+    return index.get(id);
+  };
+
   function load() {
     const saved = readJson(SETTINGS_KEY, {});
     // The first version had `dayStart` ('sunrise' by default). Midnight is the
@@ -116,13 +127,25 @@ const Store = (() => {
   /** Newest first, tombstones excluded — this is what the UI iterates. */
   function sort() {
     records.sort((a, b) => b.at - a.at);
+    invalidate();
   }
 
   function live() {
-    return records.filter(r => !r.deleted);
+    return liveCache ??= records.filter(r => !r.deleted);
+  }
+
+  /** Index of the first live record with at < `ms` (the list runs newest first). */
+  function firstBefore(list, ms) {
+    let lo = 0, hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid].at >= ms) lo = mid + 1; else hi = mid;
+    }
+    return lo;
   }
 
   function persist() {
+    invalidate();
     try {
       localStorage.setItem(KEY, JSON.stringify(records));
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -147,8 +170,14 @@ const Store = (() => {
       return type === 'all' ? live() : live().filter(r => r.type === type);
     },
 
+    /** Live records that started in [from, to), newest first. */
+    between(from, to) {
+      const list = live();
+      return list.slice(firstBefore(list, to), firstBefore(list, from));
+    },
+
     get(id) {
-      const r = records.find(x => x.id === id);
+      const r = byId(id);
       return r && !r.deleted ? r : null;
     },
 
@@ -175,7 +204,7 @@ const Store = (() => {
     },
 
     update(id, patch) {
-      const record = records.find(r => r.id === id);
+      const record = byId(id);
       if (!record) return null;
       Object.assign(record, patch, { updatedAt: Date.now(), dirty: true });
       sort();
@@ -184,7 +213,7 @@ const Store = (() => {
     },
 
     remove(id) {
-      const record = records.find(r => r.id === id);
+      const record = byId(id);
       if (!record) return false;
       Object.assign(record, { deleted: true, updatedAt: Date.now(), dirty: true });
       persist();
@@ -210,9 +239,11 @@ const Store = (() => {
       let changed = 0;
       for (const row of rows) {
         if (!isRecord(row)) continue;
-        const local = records.find(r => r.id === row.id);
+        const local = byId(row.id);
         if (!local) {
-          records.push({ ...row, dirty: false });
+          const added = { ...row, dirty: false };
+          records.push(added);
+          index.set(added.id, added);
           changed++;
         } else if (!local.dirty && (row.rev ?? 0) > (local.rev ?? 0)) {
           Object.assign(local, row, { dirty: false });
@@ -282,5 +313,6 @@ const Store = (() => {
   function sweepTombstones() {
     const cutoff = Date.now() - TOMBSTONE_TTL;
     records = records.filter(r => !(r.deleted && !r.dirty && r.updatedAt < cutoff));
+    invalidate();
   }
 })();

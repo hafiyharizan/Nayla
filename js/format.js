@@ -26,8 +26,21 @@ const Fmt = (() => {
     return `${duration(diff)} ago`;
   }
 
+  /* Building an Intl formatter is far slower than using one — a History
+   * screen with a year in it formats thousands of times a render — so each
+   * set of options gets one, made the first time it is asked for. */
+  const formatters = new Map();
+  function date(ts, opts) {
+    const key = JSON.stringify(opts);
+    let f = formatters.get(key);
+    if (!f) formatters.set(key, f = new Intl.DateTimeFormat([], opts));
+    return f.format(ts);
+  }
+  /** "Monday", or "Mon" with 'short'. */
+  const weekday = (ts, style = 'long') => date(ts, { weekday: style });
+
   function clock(ts) {
-    return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return date(ts, { hour: 'numeric', minute: '2-digit' });
   }
 
   function dayKey(ts) {
@@ -35,14 +48,17 @@ const Fmt = (() => {
     return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   }
 
-  function dayLabel(ts) {
+  /** "Today", "Yesterday", "Tomorrow", "Thursday", "Mon, Oct 20" — the
+   *  calendar day of `ts`, seen from the day containing `now`. */
+  function dayLabel(ts, now = Date.now()) {
     const d = new Date(ts); d.setHours(0, 0, 0, 0);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const today = new Date(now); today.setHours(0, 0, 0, 0);
     const diff = Math.round((today - d) / DAY);
     if (diff === 0) return 'Today';
     if (diff === 1) return 'Yesterday';
-    if (diff < 7) return d.toLocaleDateString([], { weekday: 'long' });
-    return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+    if (diff === -1) return 'Tomorrow';
+    if (diff < 7) return weekday(d);
+    return date(d, { weekday: 'short', month: 'short', day: 'numeric' });
   }
 
   /** Age from a yyyy-mm-dd string, in friendly units. */
@@ -150,10 +166,9 @@ const Fmt = (() => {
 
   /** "12 Oct", with the year only when it isn't this one. */
   function shortDate(ts) {
-    const d = new Date(ts);
-    const opts = { day: 'numeric', month: 'short' };
-    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
-    return d.toLocaleDateString([], opts);
+    const thisYear = new Date(ts).getFullYear() === new Date().getFullYear();
+    return date(ts, thisYear ? { day: 'numeric', month: 'short' }
+      : { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   /** "4 months", "3 weeks" — her age on a given day, for milestones. */
@@ -175,7 +190,7 @@ const Fmt = (() => {
 
   return {
     MIN, HOUR, DAY,
-    duration, ago, clock, dayKey, dayLabel, age, ageMonths, ageDays,
+    duration, ago, clock, date, weekday, dayKey, dayLabel, age, ageMonths, ageDays,
     amount, toMl, fromMl,
     toKg, toCm, fromKg, fromCm, weight, length, shortDate, ageAt,
   };

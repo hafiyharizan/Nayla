@@ -253,10 +253,11 @@
       groups.get(key).push(r);
     }
 
-    target.innerHTML = [...groups.values()].map(group => {
+    const shown = enabled();
+    target.innerHTML = [...groups].map(([key, group]) => {
       const totals = dayTotals(group[0].at);
       // Only what happened, in the singular where it's one: "1 feed · 2h sleep".
-      const summary = enabled()
+      const summary = shown
         .map(f => f.daySummary ? f.daySummary(totals) : (() => {
           const c = f.todayCell?.(totals, settings);
           if (!c || c.value === 0 || c.value === '0m') return '';
@@ -267,13 +268,11 @@
         .join(' · ');
       return `<div class="day-group">
         <div class="day-head"><h3>${Day.label(group[0].at)}</h3><span>${escapeHtml(summary)}</span></div>
-        <ul class="entries" data-day="${Day.key(group[0].at)}"></ul>
+        <ul class="entries" data-day="${key}"></ul>
       </div>`;
     }).join('');
 
-    [...groups.entries()].forEach(([key, group]) => {
-      renderList(target.querySelector(`[data-day="${key}"]`), group, settings);
-    });
+    for (const [key, group] of groups) renderList(target.querySelector(`[data-day="${key}"]`), group, settings);
   }
 
   /* ── logging actions ─────────────────────────────────────── */
@@ -751,16 +750,16 @@
     const settings = Store.settings();
     const rows = [['type', 'start', 'end', 'duration_min', 'detail', `amount_${settings.units}`, 'note', 'more']];
     for (const r of [...Store.all()].reverse()) {
-      const feature = Features.get(r.type);
+      const { title, detail } = Features.get(r.type).describe(r, settings);
       rows.push([
         r.type,
         new Date(r.at).toISOString(),
         r.end ? new Date(r.end).toISOString() : '',
         r.end ? Math.round((r.end - r.at) / Fmt.MIN) : '',
-        feature.describe(r, settings).title,
+        title,
         r.data.amount != null ? Fmt.fromMl(r.data.amount, settings.units) : '',
         r.note || '',
-        feature.describe(r, settings).detail || '',
+        detail || '',
       ]);
     }
     download(`nayla-log-${stamp()}.csv`,

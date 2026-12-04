@@ -58,15 +58,17 @@ async function phone(label, { settings = {}, records = [], time = null, context 
   p.on('pageerror', e => errs.push(`${label}: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errs.push(`${label}: ${m.text()}`); });
   await p.goto(`http://localhost:${PORT}/index.html`);
-  await p.evaluate(({ settings, records }) => {
+  // About four months old, whenever the test runs — a fixed date ages out of the brackets.
+  const dob = iso((time ?? Date.now()) - 120 * D);
+  await p.evaluate(({ settings, records, dob }) => {
     localStorage.clear();
     sessionStorage.clear();
-    localStorage.setItem('nayla.settings.v1', JSON.stringify({ name: 'Nayla', dob: '2026-06-04', ...settings }));
+    localStorage.setItem('nayla.settings.v1', JSON.stringify({ name: 'Nayla', dob, ...settings }));
     const now = Date.now();
     localStorage.setItem('nayla.records.v2', JSON.stringify(records.map((r, i) => ({
       id: `r${String(i).padStart(4, '0')}`, end: null, note: '', data: {}, rev: 0,
       updatedAt: now, dirty: false, deleted: false, ...r }))));
-  }, { settings, records });
+  }, { settings, records, dob });
   await p.reload();
   await p.waitForTimeout(350);
   return { ctx, p };
@@ -552,6 +554,36 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   await p.click('.tab[data-tab="home"]');
   await p.waitForSelector('.hero.has-photo', { timeout: 3000 }).catch(() => {});
   ok('the newest milestone photo stands in', await p.locator('.hero').evaluate(h => h.classList.contains('has-photo')));
+  await ctx.close();
+}
+{
+  // The store keeps its live list and id index cached; every change must show.
+  const now = Date.now();
+  const records = [];
+  for (let i = 0; i < 40; i++) records.push({ type: ['feed', 'diaper', 'sleep'][i % 3], at: now - i * 2 * H, end: null });
+  records[2].end = records[2].at + H;
+  const { ctx, p } = await phone('store-cache', { records });
+  const r = await p.evaluate(({ H }) => {
+    const now = Date.now(), from = now - 20 * H, to = now - 5 * H;
+    const want = Store.all().filter(x => x.at >= from && x.at < to).map(x => x.id);
+    const got = Store.between(from, to).map(x => x.id);
+    const before = Store.all().length;
+    const added = Store.add({ type: 'feed', at: now - 7 * H });
+    const afterAdd = Store.all().length;
+    const inRange = Store.between(from, to).some(x => x.id === added.id);
+    Store.remove(added.id);
+    const afterRemove = Store.all().length;
+    const merged = Store.merge([{ id: 'srv1', type: 'diaper', at: now - H, end: null, note: '', data: { kind: 'wet' }, rev: 5 }]);
+    return { same: JSON.stringify(want) === JSON.stringify(got), n: got.length, before, afterAdd, inRange,
+      afterRemove, merged, found: Store.get('srv1')?.type, gone: Store.get(added.id),
+      tomorrow: Fmt.dayLabel(now + 24 * H), today: Day.label(now) };
+  }, { H });
+  ok('between() matches a plain filter', r.same && r.n > 0, `${r.n} records`);
+  ok('an added record shows at once', r.afterAdd === r.before + 1 && r.inRange);
+  ok('a removed one goes at once', r.afterRemove === r.before && r.gone === null);
+  ok('a merged one can be looked up by id', r.merged === 1 && r.found === 'diaper');
+  ok('tomorrow is called tomorrow', r.tomorrow === 'Tomorrow', r.tomorrow);
+  ok('History still calls today Today', r.today === 'Today', r.today);
   await ctx.close();
 }
 

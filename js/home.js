@@ -286,7 +286,7 @@ const Home = (() => {
   const W = 320, H = 132, TOP = 18, BASE = 104, LEFT = 4, RIGHT = 28;
 
   function weekday(start, i) {
-    return i === 6 ? 'Today' : new Date(start).toLocaleDateString([], { weekday: 'short' });
+    return i === 6 ? 'Today' : Fmt.weekday(start, 'short');
   }
 
   function chartSvg(c, cols, perDay) {
@@ -335,7 +335,7 @@ const Home = (() => {
       .filter(c => c.type === openChart)
       .map(c => ({ c, cols: order.map((d, i) => ({ value: c.get(d.totals), start: d.start,
         short: weekday(d.start, i),
-        long: i === 6 ? 'Today so far' : new Date(d.start).toLocaleDateString([], { weekday: 'long' }) })) }))
+        long: i === 6 ? 'Today so far' : Fmt.weekday(d.start) })) }))
       .filter(({ c, cols }) => !c.optional || cols.some(d => d.value > 0));
 
     box.hidden = !charts.length;
