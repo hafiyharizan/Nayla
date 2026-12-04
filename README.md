@@ -31,12 +31,15 @@ Anyone who taps "Not now" can find it again under **Settings → This phone**.
 ## What it does
 
 **Home** — where the app opens: an overview to look at, sized to fit one phone
-screen. There is nothing to log from here; that's all on **Log**.
+screen. The quick logs on its since-last cards are the only logging here; the rest is on **Log**.
 - A header photo with her name and age. Tap 📷 to pick one; it stays on that phone
   and is never uploaded. Until one is picked, the newest milestone photo stands in.
   **Settings → Baby → Remove home photo** takes it away again.
-- **Since last** — how long she has been awake (or asleep), and the time since her
-  last feed and diaper.
+- **Since last** — how long she has been awake (or asleep), with a bar through her
+  wake window, and the time since her last feed and diaper with what it was ("Bottle ·
+  120 ml · 2:08 PM"). Each card has a quick log: **+** opens the feed or diaper form,
+  and the moon or sun starts or ends a sleep. The button fills in when Next up says
+  it's due now. A view-only babysitter sees the cards without the buttons.
 - **Today** — feeds, sleep, diapers and solid meals since her day began (see *Her
   day* below), each against what she usually has *by this time of day* over
   the last 7 days (so 9am isn't compared with a whole day), with a badge —

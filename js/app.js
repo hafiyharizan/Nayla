@@ -821,7 +821,7 @@
   }
 
   Growing.wire($('#growingBody'), render);
-  Home.wire({ go: showView, toast });
+  Home.wire({ go: showView, toast, openSheet: type => openSheet(type), toggleSleep });
   Alerts.wire($('#view-log'), {
     openSheet: type => openSheet(type),
     openEntry: id => { const r = Store.get(id); if (r) openSheet(r.type, r); },

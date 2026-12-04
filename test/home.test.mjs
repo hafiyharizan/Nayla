@@ -86,8 +86,11 @@ const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
   ok('five tabs, Now renamed Log',
     (await p.$$eval('.tab:not([hidden])', t => t.map(x => x.dataset.tab).join())) === 'home,log,growing,history,settings'
     && (await p.textContent('.tab[data-tab="log"] .tab-label')) === 'Log');
-  ok('Home is an overview: nothing to log from',
+  ok('Home is an overview: no alerts or Next up there',
     (await p.locator('#view-home [data-act], #view-home [data-log], #view-home .alerts, #view-home .next-list').count()) === 0);
+  ok('…but each since-last card has a quick log',
+    (await p.locator('#homeSince [data-home-sleep]').count()) === 1
+    && (await p.locator('#homeSince [data-home-log="feed"], #homeSince [data-home-log="diaper"]').count()) === 2);
   ok('…and Log holds Right now and Next up', (await p.locator('#view-log #logAlerts, #view-log #logNext').count()) === 2);
   ok('the 7-day charts wait for a tile to be tapped', !(await p.isVisible('#view-home #statsBody')));
   ok('the name is in the photo, so the plain header steps aside', !(await p.isVisible('.topbar')));
@@ -591,6 +594,35 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('a merged one can be looked up by id', r.merged === 1 && r.found === 'diaper');
   ok('tomorrow is called tomorrow', r.tomorrow === 'Tomorrow', r.tomorrow);
   ok('History still calls today Today', r.today === 'Today', r.today);
+  await ctx.close();
+}
+
+{
+  // The since-last cards: what it was, when, and one tap to log the next.
+  const now = Date.now();
+  const { ctx, p } = await phone('since-cards', { records: [
+    { type: 'sleep', at: now - 3 * H, end: now - 75 * 60000 },
+    { type: 'feed', at: now - 50 * 60000, data: { method: 'bottle', amount: 120 } },
+    { type: 'diaper', at: now - 4 * H, data: { kind: 'wet' } },
+  ] });
+  const card = async t => (await p.textContent(`#homeSince .since-${t}`)).replace(/\s+/g, ' ').trim();
+  const feed = await card('feed');
+  ok('the feed card says what and when', /Since feed 50m Bottle · 120 ml at \d/.test(feed), feed);
+  ok('the awake card shows her window', /Awake 1h 15m/.test(await card('sleep')) && await p.isVisible('#homeSince .since-sleep .since-bar'));
+  ok('a diaper 4h ago: its button says due', await p.$eval('[data-home-log="diaper"]', b => b.classList.contains('is-due')));
+  ok('…and a feed 50m ago does not', !(await p.$eval('[data-home-log="feed"]', b => b.classList.contains('is-due'))));
+  await p.click('[data-home-log="feed"]');
+  ok('+ on the feed card opens the feed sheet', await p.isVisible('#sheetBackdrop') && /feed/i.test(await p.textContent('#sheetTitle')));
+  ok('…staying on Home', await p.isVisible('#view-home'));
+  await p.click('#sheetClose'); await p.waitForTimeout(300);
+  await p.click('[data-home-sleep]');
+  await p.waitForTimeout(150);
+  ok('the moon on the awake card starts a sleep', / Asleep /.test(await card('sleep')) &&
+    await p.evaluate(() => Boolean(Store.activeSleep())));
+  ok('…and turns into a wake button', (await p.getAttribute('[data-home-sleep]', 'aria-label')) === 'Woke up');
+  await p.click('[data-home-sleep]');
+  await p.waitForTimeout(150);
+  ok('which ends it', await p.evaluate(() => !Store.activeSleep()) && / Awake /.test(await card('sleep')));
   await ctx.close();
 }
 
