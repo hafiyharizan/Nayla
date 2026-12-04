@@ -32,7 +32,7 @@
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== name; });
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-on', t.dataset.tab === name));
     window.scrollTo(0, 0);
-    if (name === 'log') Carousel.restart();
+    if (name === 'home') Carousel.restart();
     render();
     enter();
   }
@@ -138,9 +138,6 @@
     const sleepOn = Store.trackerOn('sleep');
     $('#wakeCard').hidden = !sleepOn;
     if (!sleepOn) $('#fixSleep').hidden = true;
-    Alerts.render();
-    Next.render();
-    Carousel.refresh();
     renderList($('#recentList'), records.slice(0, 8), settings);
     if (!sleepOn) return;
 
@@ -809,11 +806,11 @@
 
     buildChrome();
     refreshGuests();
-    // Home has no alerts of its own, so the Log tab carries a dot while
-    // something there needs doing now.
+    // Home says what needs doing; the Log tab carries a dot while something
+    // needs doing now, since that's where it gets logged.
     const urgent = Alerts.alerts().some(a => a.level === 'warn') || Next.items().some(i => i.level === 'now');
     document.querySelector('.tab[data-tab="log"]').classList.toggle('has-dot', urgent);
-    if (currentView === 'home') Home.render();
+    if (currentView === 'home') { Alerts.render(); Next.render(); Carousel.refresh(); Home.render(); }
     else if (currentView === 'log') renderLog();
     else if (currentView === 'growing') Growing.render($('#growingBody'), { renderList });
     else if (currentView === 'history') renderHistory();
@@ -821,8 +818,8 @@
   }
 
   Growing.wire($('#growingBody'), render);
-  Home.wire({ go: showView, toast, openSheet: type => openSheet(type), toggleSleep });
-  Alerts.wire($('#view-log'), {
+  Home.wire({ go: showView, toast });
+  Alerts.wire($('#view-home'), {
     openSheet: type => openSheet(type),
     openEntry: id => { const r = Store.get(id); if (r) openSheet(r.type, r); },
     toggleSleep,

@@ -293,7 +293,7 @@ const Next = (() => {
 
   function render() {
     const list = items();
-    const box = document.getElementById('logNext');
+    const box = document.getElementById('nowNext');
     box.hidden = !list.length;
     box.innerHTML = list.map((it, i) => `
       <li class="next next-${it.level}" data-next="${escapeHtml(it.key)}" style="--i:${i}">
@@ -302,7 +302,7 @@ const Next = (() => {
           ${it.level === 'later' ? '' : `<em class="next-tag">${it.level === 'now' ? 'Now' : 'Soon'}</em>`}
           <b>${escapeHtml(it.title)}</b>
           <span>${escapeHtml(it.body)}</span>
-          ${it.action && (it.level !== 'later' || it.showAction)
+          ${it.action && (it.level !== 'later' || it.showAction) && !Alerts.logs(it.action.act)
             ? `<button class="btn btn-small next-act" data-act="${escapeHtml(it.action.act)}">${escapeHtml(it.action.label)}</button>` : ''}
         </span>
       </li>`).join('');

@@ -5,7 +5,7 @@
  * first. It holds still while you touch it, for a little while after, while
  * a sheet is open or the tab is hidden, and always under reduced motion.
  *
- * The cards stay in their own lists (#logAlerts, #logNext); those lists are
+ * The cards stay in their own lists (#nowAlerts, #nowNext); those lists are
  * display: contents, and CSS `order` interleaves them by urgency — so the
  * order on screen, which is what this follows, comes from the cards'
  * positions rather than from the DOM.
@@ -67,8 +67,8 @@ const Carousel = (() => {
   const hold = () => { heldUntil = Date.now() + HOLD; };
 
   function init() {
-    track = document.getElementById('logCarousel');
-    dots = document.getElementById('logDots');
+    track = document.getElementById('nowCarousel');
+    dots = document.getElementById('nowDots');
     if (!track) return;
     for (const ev of ['pointerdown', 'touchstart', 'wheel', 'focusin', 'keydown']) {
       track.addEventListener(ev, hold, { passive: true });

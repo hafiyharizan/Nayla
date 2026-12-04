@@ -198,13 +198,13 @@ await sync(ani); await sync(mum);
 ok('ending the family\'s running sleep reaches them', await mum.p.evaluate(() => !Store.activeSleep()));
 
 /* ── the family removes her ── */
-await tab(mum, 'log');
-ok('Log reminds the family she still has access',
-  (await mum.p.textContent('#logAlerts')).includes('Kak Ani can see Nayla\'s log'));
-await mum.p.click('#logAlerts [data-act^="unguest:"]');
+await tab(mum, 'home');
+ok('Home reminds the family she still has access',
+  (await mum.p.textContent('#nowAlerts')).includes('Kak Ani can see Nayla\'s log'));
+await mum.p.click('#nowAlerts [data-act^="unguest:"]');
 await mum.p.waitForTimeout(400);
 ok('"Remove access" ends it', (await mum.p.evaluate(() => Guest.cached().length)) === 0 &&
-  !(await mum.p.textContent('#logAlerts')).includes('Kak Ani'));
+  !(await mum.p.textContent('#nowAlerts')).includes('Kak Ani'));
 
 await ani.p.evaluate(() => Sync.run());
 await ani.p.waitForLoadState('load'); await ani.p.waitForTimeout(800);
@@ -222,8 +222,7 @@ await gran.p.goto(gLink); await gran.p.waitForTimeout(1200);
 await tab(gran, 'log');
 ok('view-only: nothing to log with', !(await gran.p.isVisible('#quickGrid')) && !(await gran.p.isVisible('#sleepToggle')));
 await gran.p.click('.tab[data-tab="home"]');
-ok('view-only: no quick logs on Home either', (await gran.p.locator('#homeSince .since').count()) > 0
-  && (await gran.p.locator('#homeSince .since-act:visible').count()) === 0);
+ok('view-only: Home has nothing to log with either', (await gran.p.locator('#view-home [data-log]:visible, #view-home [data-act^="log:"]:visible').count()) === 0);
 ok('view-only: the strip says so', /view only/.test(await gran.p.textContent('#guestBar')));
 
 await mum.p.evaluate(() => Guest.create({ label: 'Short', canLog: true, until: Date.now() + 1500 }));
