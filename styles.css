@@ -1600,7 +1600,19 @@ body[data-view="home"] .topbar { display: none; }
 }
 .sum-tile:active { transform: scale(.98); }
 .sum-tile.is-open { box-shadow: inset 0 0 0 2px var(--mark); }
-.sum-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sum-tile.is-wide { grid-column: 1 / -1; }
+/* Night: a flat 20% mix of a pastel into near-black turns muddy (the feed
+   yellow goes olive). A soft diagonal wash keeps the hue reading as colour. */
+:root[data-theme="dark"] .sum-tile {
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--mark) 24%, var(--surface)) 0%,
+                            color-mix(in srgb, var(--mark) 9%, var(--surface)) 100%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mark) 22%, transparent);
+}
+:root[data-theme="dark"] .sum-tile.is-open { box-shadow: inset 0 0 0 2px var(--mark); }
+/* Nothing this week: the tile steps back. */
+.sum-tile.is-quiet .sum-value { color: var(--text-dim); }
+.sum-tile.is-quiet .sum-note { margin-top: auto; padding-top: 8px; }
 .sum-feed   { --soft: var(--feed-soft);   --mark: var(--feed); }
 .sum-sleep  { --soft: var(--sleep-soft);  --mark: var(--sleep); }
 .sum-diaper { --soft: var(--diaper-soft); --mark: var(--diaper); }
@@ -1616,7 +1628,17 @@ body[data-view="home"] .topbar { display: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .sum-chip.is-same { color: var(--text-soft); font-weight: 500; }
-.sum-label { font-size: 12.5px; font-weight: 500; color: var(--text-soft); white-space: nowrap; }
+.sum-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--text-soft); white-space: nowrap;
+}
+/* The tracker's icon in a small round, as on the Log buttons. */
+.sum-icon {
+  display: grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font-size: 12px; line-height: 1;
+}
 .sum-value {
   display: block; margin-top: 2px;
   font-family: var(--display);
@@ -1648,21 +1670,33 @@ body[data-view="home"] .topbar { display: none; }
 }
 
 /* The chart a tile opened. */
-#statsBody { margin-top: 8px; }
+/* It lives in the tile grid, spanning it, under the row that opened it. */
+#statsBody { grid-column: 1 / -1; min-width: 0; }
 #statsBody[hidden] { display: none; }
-#statsBody .stat-block { margin-bottom: 8px; }
+#statsBody .stat-block { margin: 0; }
+#statsBody .stat-block + .stat-block { margin-top: 8px; }
 
 /* Growing: her latest measurements, a tap from the Growing tab. */
 .home-growth {
+  position: relative;
   display: grid; grid-template-columns: repeat(3, 1fr);
   width: 100%;
-  padding: 11px 4px;
+  padding: 11px 30px 11px 4px;
   background: var(--surface);
   border: 0; border-radius: var(--radius);
   color: var(--text); font: inherit; text-align: left;
   cursor: pointer;
 }
 .home-growth[hidden] { display: none; }
+/* A chevron, so it reads as the way into Growing. */
+.home-growth::after {
+  content: ''; position: absolute; right: 14px; top: 50%;
+  width: 7px; height: 7px; margin-top: -4px;
+  border: solid var(--text-dim); border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.home-growth { transition: transform .14s cubic-bezier(.3,.8,.35,1); }
+.home-growth:active { transform: scale(.98); }
 .hg { display: flex; flex-direction: column; gap: 1px; padding: 0 12px; min-width: 0; }
 .hg + .hg { border-left: 1px solid var(--line); }
 .hg-label { font-size: 11px; font-weight: 500; color: var(--text-dim); }

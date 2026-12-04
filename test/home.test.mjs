@@ -386,8 +386,9 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('a whole day includes its night, unsplit', sleep.includes('Usually 2h 30m by now') && sleep.includes('Avg 11h 30m a day'), sleep);
   ok('less than usual says how much less', (await text('.sum-sleep .sum-chip')) === '↓ 30m less');
   ok('diapers on track', (await text('.sum-diaper .sum-chip')) === 'On track');
-  ok('a tracker with no history yet says so',
-    (await text('.sum-solids')).includes('Not enough days') && !(await p.isVisible('.sum-solids .sum-chip')));
+  ok('a tracker with nothing this week says so, without empty bars',
+    (await text('.sum-solids')).includes('None in the last 7 days') && !(await p.isVisible('.sum-solids .sum-chip'))
+    && (await p.locator('.sum-solids .sum-spark').count()) === 0);
   ok('a tile per tracker that counts', (await p.locator('.sum-tile').count()) === 4);
   ok('each tile draws the last 7 days, today last',
     (await p.locator('.sum-feed .sum-spark i').count()) === 7 &&
@@ -398,6 +399,12 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   const chartTitles = () => p.$$eval('#statsBody .stat-block h3', hs => hs.map(h => h.textContent).join());
   await p.click('.sum-sleep');
   ok('tapping a tile opens its 7-day chart', (await chartTitles()) === 'Sleep per day', await chartTitles());
+  {
+    // Sleep is on the top row: its chart opens under that row, above Diapers.
+    const [tile, chart, below] = await Promise.all(['.sum-sleep', '#statsBody', '.sum-diaper']
+      .map(s => p.$eval(s, e => e.getBoundingClientRect().top)));
+    ok('…right under the row it was tapped in', chart > tile && chart < below, `${tile} ${chart} ${below}`);
+  }
   ok('…and marks the tile open', (await p.getAttribute('.sum-sleep', 'aria-expanded')) === 'true');
   const sleepChart = p.locator('#statsBody .stat-block', { hasText: 'Sleep per day' });
   await sleepChart.locator('[data-col="5"]').click();

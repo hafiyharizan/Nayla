@@ -251,6 +251,22 @@ const Home = (() => {
     }${perDay != null ? `<s style="bottom:${pct(perDay)}%"></s>` : ''}</span>`;
   }
 
+  /* The open chart sits in the grid itself, right under the row of the tile
+   * that opened it, rather than below every tile — the top row's chart would
+   * otherwise open half a screen away from the finger that asked for it.
+   * Grid `order` places it: tiles take the even slots, the chart the odd one
+   * after its row. */
+  let statsEl = null;
+  const COLS = 2;
+
+  function placeChart(box, tiles) {
+    statsEl ??= document.getElementById('statsBody');
+    box.append(statsEl);
+    const at = tiles.findIndex(t => t.type === openChart);
+    const rowEnd = Math.min((Math.floor(Math.max(at, 0) / COLS) + 1) * COLS, tiles.length) - 1;
+    statsEl.style.order = 2 * rowEnd + 1;
+  }
+
   function renderToday(week) {
     const tiles = today(week);
     if (openChart && !tiles.some(t => t.type === openChart)) openChart = null;
@@ -262,20 +278,28 @@ const Home = (() => {
       const chip = t.trend === 'same'
         ? `<span class="sum-chip is-same">On track</span>`
         : t.trend ? `<span class="sum-chip is-${t.trend}">${CHIP[t.trend]} ${escapeHtml(t.delta)}</span>` : '';
-      const notes = t.perDay == null
+      // Nothing at all in a week (solids before she starts, say): no flat
+      // row of empty bars, just a quiet word.
+      const quiet = t.value === 0 && t.spark.every(v => v === 0);
+      const notes = quiet
+        ? `<em class="sum-note">None in the last 7 days</em>`
+        : t.perDay == null
         ? `<em class="sum-note">Not enough days yet</em>`
         : `<em class="sum-note">Usually ${escapeHtml(t.byNow)} by now</em>
            <em class="sum-note">Avg ${escapeHtml(t.perDay)} a day</em>`;
       const open = openChart === t.type;
+      const wide = i === tiles.length - 1 && i % COLS === 0;
       return `
-      <button class="sum-tile sum-${t.type} ${open ? 'is-open' : ''}" data-open="${t.type}" style="--i:${i}"
+      <button class="sum-tile sum-${t.type} ${open ? 'is-open' : ''} ${quiet ? 'is-quiet' : ''} ${wide ? 'is-wide' : ''}"
+              data-open="${t.type}" style="--i:${i};order:${2 * i}"
               aria-expanded="${open}" aria-controls="statsBody">
-        <span class="sum-top"><span class="sum-label">${t.icon} ${t.label}</span>${chip}</span>
+        <span class="sum-top"><span class="sum-label"><span class="sum-icon" aria-hidden="true">${t.icon}</span>${t.label}</span>${chip}</span>
         <b class="sum-value">${escapeHtml(t.shown)}</b>
-        ${spark(t.spark, t.perDayRaw)}
+        ${quiet ? '' : spark(t.spark, t.perDayRaw)}
         ${notes}
       </button>`;
     }).join('');
+    placeChart(box, tiles);
   }
 
   /* ── the 7-day chart, opened from a tile ─────────────────── */
