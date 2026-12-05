@@ -89,7 +89,7 @@ const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
     (await p.$$eval('.tab:not([hidden])', t => t.map(x => x.dataset.tab).join())) === 'home,log,growing,history,settings'
     && (await p.textContent('.tab[data-tab="log"] .tab-label')) === 'Log');
   ok('Home holds Right now: alerts and Next up', (await p.locator('#view-home #nowAlerts, #view-home #nowNext').count()) === 2);
-  ok('…with nothing to log from there', (await p.locator('#view-home [data-log], #view-home [data-act^="log:"], #view-home [data-act="sleep"]').count()) === 0);
+  ok('…with no log buttons of its own, only shortcuts on due cards', (await p.locator('#view-home [data-log]').count()) === 0);
   ok('…and Log keeps only the logging', (await p.locator('#view-log .alerts, #view-log .next-list').count()) === 0);
   ok('the 7-day charts wait for a tile to be tapped', !(await p.isVisible('#view-home #statsBody')));
   ok('the name is in the photo, so the plain header steps aside', !(await p.isVisible('.topbar')));
@@ -159,10 +159,9 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('…and it is first in the list', (await nextItems(p))[0]?.key === 'sleep');
   ok('something due now puts a dot on the Log tab', await p.$eval('.tab[data-tab="log"]', t => t.classList.contains('has-dot')));
   ok('…and not repeated under Right now', !(await hasAlert(p, /^Awake/)));
-  ok('…with no button on Home: logging is on Log', (await p.locator('#nowNext [data-act]').count()) === 0);
-  await onLog(p); await p.click('#sleepToggle');
+  await p.click('#nowNext [data-act="sleep"]');
   await p.waitForTimeout(150);
-  ok('"Start sleep" starts a sleep', await p.evaluate(() => Boolean(Store.activeSleep())));
+  ok('"Start sleep" on the card starts a sleep', await p.evaluate(() => Boolean(Store.activeSleep())));
   ok('…and she is now asleep', /^(Napping|Asleep)/.test((await nextOf(p, 'sleep'))?.title || ''));
   ok('…and the dot goes once it is done', !(await p.$eval('.tab[data-tab="log"]', t => t.classList.contains('has-dot'))));
   await ctx.close();
@@ -175,9 +174,9 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ] });
   const sl = await nextOf(p, 'sleep');
   ok('a long nap: time to wake her', sl?.level === 'now' && sl.title === 'Time to wake her', JSON.stringify(sl));
-  await onLog(p); await p.click('#sleepToggle');
+  await p.click('#nowNext [data-act="sleep"]');
   await p.waitForTimeout(150);
-  ok('"She woke up" ends the sleep', await p.evaluate(() => !Store.activeSleep()));
+  ok('"She woke up" on the card ends the sleep', await p.evaluate(() => !Store.activeSleep()));
   await ctx.close();
 }
 {
@@ -217,7 +216,8 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   f = await nextOf(p, 'feed');
   ok('…and later it is time for a feed', f?.level === 'now' && f.title === 'Time for a feed', JSON.stringify(f));
   ok('…by her age, until she has a rhythm', /Babies her age usually feed about every 3h/.test(f.text));
-  ok('a due feed is advice only on Home', (await p.locator('#nowNext [data-act]').count()) === 0);
+  await p.click('#nowNext [data-act="log:feed"]');
+  ok('"Log a feed" on Home opens the feed sheet', await p.isVisible('#sheetBackdrop') && /feed/i.test(await p.textContent('#sheetTitle')));
   await ctx.close();
 }
 {
@@ -245,7 +245,7 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('…saying when and what it was', /Last changed 3h 30m ago .*wet/.test(d?.text || ''));
   const b = await nextOf(p, 'bath');
   ok('a bath three days ago: bath time', b && b.level !== 'later' && b.title === 'Bath time', JSON.stringify(b));
-  await onLog(p); await p.click('[data-log="bath"]');
+  await p.click('#nowNext [data-act="log:bath"]');
   await p.click('#entryForm button[type="submit"]');
   await p.waitForTimeout(150);
   const after = await nextOf(p, 'bath');
@@ -268,7 +268,7 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   await p.evaluate(() => Next.render());
   m = await nextOf(p, 'med:paracetamol');
   ok('…and later that it may be given again', /can be given again if needed/.test(m?.title || ''), JSON.stringify(m));
-  await onLog(p); await p.click('[data-log="med"]');
+  await p.click('#nowNext [data-act="log:med"]');
   ok('"Log a dose" opens the medicine sheet', /dose|medicine/i.test(await p.textContent('#sheetTitle')));
   ok('…suggesting what was given before', (await p.textContent('#entryForm')).includes('Panadol'));
   await p.fill('#entryForm [name="name"]', 'panadol');
@@ -331,7 +331,8 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
     const { ctx, p } = await phone('birthday', { settings: { dob: iso(born.getTime()) } });
     ok('a month-birthday is celebrated', await hasAlert(p, /^Nayla is 5 months old today/), (await alertTitles(p)).join(' | '));
     ok('with a nudge to add a milestone', /milestone/i.test(await p.textContent('#nowAlerts')));
-    ok('…left to Log to add', (await p.locator('[data-act="log:milestone"]').count()) === 0);
+    await p.click('[data-act="log:milestone"]');
+    ok('which opens the milestone form', (await p.textContent('#sheetTitle')) === 'Log milestone');
     await ctx.close();
   }
 }

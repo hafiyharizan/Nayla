@@ -228,7 +228,7 @@ const Alerts = (() => {
           <span class="alert-text">
             <b>${escapeHtml(a.title)}</b>
             <span>${escapeHtml(a.body)}</span>
-            ${a.action && !logs(a.action.act) ? `<button class="btn btn-small alert-act" data-act="${escapeHtml(a.action.act)}">${escapeHtml(a.action.label)}</button>` : ''}
+            ${a.action ? `<button class="btn btn-small alert-act" data-act="${escapeHtml(a.action.act)}">${escapeHtml(a.action.label)}</button>` : ''}
           </span>
           <button class="alert-x" data-dismiss="${escapeHtml(a.id)}" data-days="${a.dismissDays || 0}"
                   aria-label="Dismiss">✕</button>
@@ -238,11 +238,6 @@ const Alerts = (() => {
   }
 
   function render() { renderAlerts(); }
-
-  /** Right now lives on Home, which only advises: an action that would log
-   *  something (a feed, a sleep, a milestone) is left to Log. Fixing an
-   *  entry or removing a babysitter still happens on the card. */
-  const logs = act => /^(log|sleep)(:|$)/.test(act || '');
 
   /* ── wiring ──────────────────────────────────────────────── */
   function wire(view, { openSheet, openEntry, toggleSleep, unguest, rerender }) {
@@ -264,5 +259,5 @@ const Alerts = (() => {
     });
   }
 
-  return { alerts, render, wire, logs };
+  return { alerts, render, wire };
 })();

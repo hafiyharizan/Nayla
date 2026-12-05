@@ -31,7 +31,7 @@ Anyone who taps "Not now" can find it again under **Settings → This phone**.
 ## What it does
 
 **Home** — where the app opens: an overview to look at, sized to fit one phone
-screen. There is nothing to log from here; that's all on **Log**.
+screen. Logging lives on **Log**; the only shortcuts here are on Right now's due cards.
 - A header photo with her name and age. Tap 📷 to pick one; it stays on that phone
   and is never uploaded. Until one is picked, the newest milestone photo stands in.
   **Settings → Baby → Remove home photo** takes it away again.
@@ -59,9 +59,8 @@ screen. There is nothing to log from here; that's all on **Log**.
   - **Bath** — from her own rhythm once three baths are logged, otherwise every two
     days; only suggested in the daytime while she's awake.
 
-  The cards only advise — there's nothing to log from them; that's done on **Log**.
-  Fixing a sleep left running, or removing a babysitter's access, still happens right
-  on the card.
+  Each due card has a shortcut — **Log a feed**, **She woke up**, **Fix it** — so the
+  thing it suggests is one tap from Home.
 - **Today** — feeds, sleep, diapers and solid meals since her day began (see *Her
   day* below), each against what she usually has *by this time of day* over
   the last 7 days (so 9am isn't compared with a whole day), with a badge —
