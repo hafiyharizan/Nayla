@@ -91,7 +91,15 @@
       </label>
     </div>
 
-    <div class="since-row" id="homeSince"></div>
+    <h2 class="section-title" id="alertsTitle">Right now</h2>
+    <!-- Alerts and Next up share one row of cards that swipes sideways and
+         drifts on by itself (carousel.js). A due card carries a shortcut to log it. -->
+    <div class="carousel" id="nowCarousel" role="region" aria-roledescription="carousel"
+         aria-labelledby="alertsTitle" tabindex="0">
+      <ul class="alerts" id="nowAlerts"></ul>
+      <ul class="next-list" id="nowNext"></ul>
+    </div>
+    <div class="carousel-dots" id="nowDots" aria-hidden="true"></div>
 
     <div class="section-head" id="summaryHead">
       <h2 class="section-title">Today</h2>
@@ -141,16 +149,6 @@
       </span>
       <span class="mic-label" id="micLabel">Say it instead</span>
     </button>
-
-    <h2 class="section-title" id="alertsTitle">Right now</h2>
-    <!-- Alerts and Next up share one row of cards that swipes sideways and
-         drifts on by itself (carousel.js). -->
-    <div class="carousel" id="logCarousel" role="region" aria-roledescription="carousel"
-         aria-labelledby="alertsTitle" tabindex="0">
-      <ul class="alerts" id="logAlerts"></ul>
-      <ul class="next-list" id="logNext"></ul>
-    </div>
-    <div class="carousel-dots" id="logDots" aria-hidden="true"></div>
 
     <h2 class="section-title">Recent</h2>
     <ul class="entries" id="recentList"></ul>

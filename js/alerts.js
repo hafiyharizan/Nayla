@@ -153,7 +153,7 @@ const Alerts = (() => {
           out.push({ id: `month:${next.months}`, level: 'joy', icon: '🎉',
             title: today
               ? `${name} is ${next.months} month${next.months === 1 ? '' : 's'} old today`
-              : `${name} turns ${next.months} month${next.months === 1 ? '' : 's'} ${Fmt.dayLabel(next.at) === 'Tomorrow' ? 'tomorrow' : `on ${new Date(next.at).toLocaleDateString([], { weekday: 'long' })}`}`,
+              : `${name} turns ${next.months} month${next.months === 1 ? '' : 's'} ${Fmt.dayLabel(next.at) === 'Tomorrow' ? 'tomorrow' : `on ${Fmt.weekday(next.at)}`}`,
             body: on('milestone') ? 'Worth a milestone, and a photo.' : 'Happy month-birthday.',
             action: on('milestone') ? { label: 'Add a milestone', act: 'log:milestone' } : null });
         }
@@ -221,7 +221,7 @@ const Alerts = (() => {
     const list = alerts();
     // "All calm" only when Next up has nothing to say either — they share
     // one carousel, and a calm card beside "Diaper check, now" contradicts it.
-    document.getElementById('logAlerts').innerHTML = list.length || Next.items().length
+    document.getElementById('nowAlerts').innerHTML = list.length || Next.items().length
       ? list.map((a, i) => `
         <li class="alert alert-${a.level}" data-alert="${escapeHtml(a.id)}" style="--i:${i}">
           <span class="alert-icon tone-${TONE[a.id.split(':')[0]] || 'none'}" aria-hidden="true">${a.icon}</span>

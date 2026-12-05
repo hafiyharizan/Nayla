@@ -58,23 +58,27 @@ async function phone(label, { settings = {}, records = [], time = null, context 
   p.on('pageerror', e => errs.push(`${label}: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errs.push(`${label}: ${m.text()}`); });
   await p.goto(`http://localhost:${PORT}/index.html`);
-  await p.evaluate(({ settings, records }) => {
+  // About four months old, whenever the test runs — a fixed date ages out of the brackets.
+  const dob = iso((time ?? Date.now()) - 120 * D);
+  await p.evaluate(({ settings, records, dob }) => {
     localStorage.clear();
     sessionStorage.clear();
-    localStorage.setItem('nayla.settings.v1', JSON.stringify({ name: 'Nayla', dob: '2026-06-04', ...settings }));
+    localStorage.setItem('nayla.settings.v1', JSON.stringify({ name: 'Nayla', dob, ...settings }));
     const now = Date.now();
     localStorage.setItem('nayla.records.v2', JSON.stringify(records.map((r, i) => ({
       id: `r${String(i).padStart(4, '0')}`, end: null, note: '', data: {}, rev: 0,
       updatedAt: now, dirty: false, deleted: false, ...r }))));
-  }, { settings, records });
+  }, { settings, records, dob });
   await p.reload();
   await p.waitForTimeout(350);
   return { ctx, p };
 }
 
-/** Right now and Next up live on Log; open it before reading them. */
+/** Right now (alerts and Next up) lives on Home; open it before reading them. */
+const onHome = async p => { if (!(await p.isVisible('#view-home'))) await p.click('.tab[data-tab="home"]'); };
+/** Logging is on Log. */
 const onLog = async p => { if (!(await p.isVisible('#view-log'))) await p.click('.tab[data-tab="log"]'); };
-const alertTitles = async p => { await onLog(p); return p.$$eval('#logAlerts .alert b', els => els.map(e => e.textContent)); };
+const alertTitles = async p => { await onHome(p); return p.$$eval('#nowAlerts .alert b', els => els.map(e => e.textContent)); };
 const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
 
 /* ── 1. where it opens ─────────────────────────────────────── */
@@ -84,9 +88,9 @@ const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
   ok('five tabs, Now renamed Log',
     (await p.$$eval('.tab:not([hidden])', t => t.map(x => x.dataset.tab).join())) === 'home,log,growing,history,settings'
     && (await p.textContent('.tab[data-tab="log"] .tab-label')) === 'Log');
-  ok('Home is an overview: nothing to log from',
-    (await p.locator('#view-home [data-act], #view-home [data-log], #view-home .alerts, #view-home .next-list').count()) === 0);
-  ok('…and Log holds Right now and Next up', (await p.locator('#view-log #logAlerts, #view-log #logNext').count()) === 2);
+  ok('Home holds Right now: alerts and Next up', (await p.locator('#view-home #nowAlerts, #view-home #nowNext').count()) === 2);
+  ok('…with no log buttons of its own, only shortcuts on due cards', (await p.locator('#view-home [data-log]').count()) === 0);
+  ok('…and Log keeps only the logging', (await p.locator('#view-log .alerts, #view-log .next-list').count()) === 0);
   ok('the 7-day charts wait for a tile to be tapped', !(await p.isVisible('#view-home #statsBody')));
   ok('the name is in the photo, so the plain header steps aside', !(await p.isVisible('.topbar')));
   ok('…and comes back on other tabs', await (async () => { await p.click('.tab[data-tab="history"]'); return p.isVisible('.topbar'); })());
@@ -106,8 +110,8 @@ const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
   // (Bath off, or Next up would offer its "log her baths" card instead.)
   const quiet = await phone('quiet', { settings: { dob: '', trackers: { bath: false } } });
   ok('calm when nothing needs attention', await hasAlert(quiet.p, /All calm/), (await alertTitles(quiet.p)).join(' | '));
-  ok('…as a single card with no dots', await quiet.p.$eval('#logCarousel', c => c.classList.contains('is-single'))
-    && await quiet.p.isHidden('#logDots'));
+  ok('…as a single card with no dots', await quiet.p.$eval('#nowCarousel', c => c.classList.contains('is-single'))
+    && await quiet.p.isHidden('#nowDots'));
   await quiet.ctx.close();
   // With Next up to say something, "All calm" would contradict it.
   const bathOnly = await phone('bath-only', { settings: { dob: '' } });
@@ -119,28 +123,28 @@ const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
     { type: 'sleep', at: Date.now() - 5 * H, end: Date.now() - 3 * H },
     { type: 'diaper', at: Date.now() - 6 * H, data: { kind: 'wet' } },
   ] });
-  await onLog(busy.p);
-  const row = await busy.p.$eval('#logCarousel', c => ({
+  await onHome(busy.p);
+  const row = await busy.p.$eval('#nowCarousel', c => ({
     scrolls: getComputedStyle(c).overflowX === 'auto' && c.scrollWidth > c.clientWidth,
     order: [...c.querySelectorAll('li')].sort((a, b) => a.offsetLeft - b.offsetLeft).map(l => l.className),
     sameRow: new Set([...c.querySelectorAll('li')].map(l => l.offsetTop)).size === 1,
   }));
   ok('one row of cards that scrolls sideways', row.scrolls && row.sameRow, JSON.stringify(row));
   ok('…"Now" cards first, later ones last', /next-now/.test(row.order[0]) && /next-later/.test(row.order.at(-1)), row.order.join(' | '));
-  ok('…with a dot per card', (await busy.p.$$('#logDots i')).length === row.order.length);
-  ok('…and no separate Next up heading', (await busy.p.locator('#view-log h2', { hasText: 'Next up' }).count()) === 0);
-  const before = await busy.p.$eval('#logCarousel', c => c.scrollLeft);
+  ok('…with a dot per card', (await busy.p.$$('#nowDots i')).length === row.order.length);
+  ok('…and no separate Next up heading', (await busy.p.locator('#view-home h2', { hasText: 'Next up' }).count()) === 0);
+  const before = await busy.p.$eval('#nowCarousel', c => c.scrollLeft);
   await busy.p.waitForTimeout(6000);
-  ok('it drifts on to the next card by itself', (await busy.p.$eval('#logCarousel', c => c.scrollLeft)) > before);
-  await busy.p.locator('#logCarousel').dispatchEvent('pointerdown');
-  const held = await busy.p.$eval('#logCarousel', c => c.scrollLeft);
+  ok('it drifts on to the next card by itself', (await busy.p.$eval('#nowCarousel', c => c.scrollLeft)) > before);
+  await busy.p.locator('#nowCarousel').dispatchEvent('pointerdown');
+  const held = await busy.p.$eval('#nowCarousel', c => c.scrollLeft);
   await busy.p.waitForTimeout(5500);
-  ok('…and holds still after you touch it', (await busy.p.$eval('#logCarousel', c => c.scrollLeft)) === held);
+  ok('…and holds still after you touch it', (await busy.p.$eval('#nowCarousel', c => c.scrollLeft)) === held);
   await busy.ctx.close();
 }
 
 /* ── 2. next up ────────────────────────────────────────────── */
-const nextItems = async p => (await onLog(p), p).$$eval('#logNext .next', els => els.map(e => ({
+const nextItems = async p => (await onHome(p), p).$$eval('#nowNext .next', els => els.map(e => ({
   key: e.dataset.next, level: e.className.match(/next-(now|soon|later)/)[1],
   title: e.querySelector('b').textContent, text: e.textContent })));
 const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
@@ -155,9 +159,9 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('…and it is first in the list', (await nextItems(p))[0]?.key === 'sleep');
   ok('something due now puts a dot on the Log tab', await p.$eval('.tab[data-tab="log"]', t => t.classList.contains('has-dot')));
   ok('…and not repeated under Right now', !(await hasAlert(p, /^Awake/)));
-  await p.click('#logNext [data-act="sleep"]');
+  await p.click('#nowNext [data-act="sleep"]');
   await p.waitForTimeout(150);
-  ok('"Start sleep" starts a sleep', await p.evaluate(() => Boolean(Store.activeSleep())));
+  ok('"Start sleep" on the card starts a sleep', await p.evaluate(() => Boolean(Store.activeSleep())));
   ok('…and she is now asleep', /^(Napping|Asleep)/.test((await nextOf(p, 'sleep'))?.title || ''));
   ok('…and the dot goes once it is done', !(await p.$eval('.tab[data-tab="log"]', t => t.classList.contains('has-dot'))));
   await ctx.close();
@@ -170,9 +174,9 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ] });
   const sl = await nextOf(p, 'sleep');
   ok('a long nap: time to wake her', sl?.level === 'now' && sl.title === 'Time to wake her', JSON.stringify(sl));
-  await p.click('#logNext [data-act="sleep"]');
+  await p.click('#nowNext [data-act="sleep"]');
   await p.waitForTimeout(150);
-  ok('"She woke up" ends the sleep', await p.evaluate(() => !Store.activeSleep()));
+  ok('"She woke up" on the card ends the sleep', await p.evaluate(() => !Store.activeSleep()));
   await ctx.close();
 }
 {
@@ -212,8 +216,8 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   f = await nextOf(p, 'feed');
   ok('…and later it is time for a feed', f?.level === 'now' && f.title === 'Time for a feed', JSON.stringify(f));
   ok('…by her age, until she has a rhythm', /Babies her age usually feed about every 3h/.test(f.text));
-  await p.click('#logNext [data-act="log:feed"]');
-  ok('"Log a feed" opens the feed sheet', await p.isVisible('#sheetBackdrop') && /feed/i.test(await p.textContent('#sheetTitle')));
+  await p.click('#nowNext [data-act="log:feed"]');
+  ok('"Log a feed" on Home opens the feed sheet', await p.isVisible('#sheetBackdrop') && /feed/i.test(await p.textContent('#sheetTitle')));
   await ctx.close();
 }
 {
@@ -241,7 +245,7 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('…saying when and what it was', /Last changed 3h 30m ago .*wet/.test(d?.text || ''));
   const b = await nextOf(p, 'bath');
   ok('a bath three days ago: bath time', b && b.level !== 'later' && b.title === 'Bath time', JSON.stringify(b));
-  await p.click('#logNext [data-act="log:bath"]');
+  await p.click('#nowNext [data-act="log:bath"]');
   await p.click('#entryForm button[type="submit"]');
   await p.waitForTimeout(150);
   const after = await nextOf(p, 'bath');
@@ -264,7 +268,7 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   await p.evaluate(() => Next.render());
   m = await nextOf(p, 'med:paracetamol');
   ok('…and later that it may be given again', /can be given again if needed/.test(m?.title || ''), JSON.stringify(m));
-  await p.click('#logNext [data-act="log:med"]');
+  await p.click('#nowNext [data-act="log:med"]');
   ok('"Log a dose" opens the medicine sheet', /dose|medicine/i.test(await p.textContent('#sheetTitle')));
   ok('…suggesting what was given before', (await p.textContent('#entryForm')).includes('Panadol'));
   await p.fill('#entryForm [name="name"]', 'panadol');
@@ -314,7 +318,7 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   await p.click('#entryForm button[type="submit"]');
   await p.click('.tab[data-tab="home"]');
   ok('a first allergen puts a watch on Home', await hasAlert(p, /Watching for a reaction/));
-  ok('with a time to watch until', /until about/.test(await p.textContent('#logAlerts')));
+  ok('with a time to watch until', /until about/.test(await p.textContent('#nowAlerts')));
   await ctx.close();
 }
 {
@@ -326,7 +330,7 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   } else {
     const { ctx, p } = await phone('birthday', { settings: { dob: iso(born.getTime()) } });
     ok('a month-birthday is celebrated', await hasAlert(p, /^Nayla is 5 months old today/), (await alertTitles(p)).join(' | '));
-    ok('with a nudge to add a milestone', (await p.locator('[data-act="log:milestone"]').count()) === 1);
+    ok('with a nudge to add a milestone', /milestone/i.test(await p.textContent('#nowAlerts')));
     await p.click('[data-act="log:milestone"]');
     ok('which opens the milestone form', (await p.textContent('#sheetTitle')) === 'Log milestone');
     await ctx.close();
@@ -384,8 +388,9 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('a whole day includes its night, unsplit', sleep.includes('Usually 2h 30m by now') && sleep.includes('Avg 11h 30m a day'), sleep);
   ok('less than usual says how much less', (await text('.sum-sleep .sum-chip')) === '↓ 30m less');
   ok('diapers on track', (await text('.sum-diaper .sum-chip')) === 'On track');
-  ok('a tracker with no history yet says so',
-    (await text('.sum-solids')).includes('Not enough days') && !(await p.isVisible('.sum-solids .sum-chip')));
+  ok('a tracker with nothing this week says so, without empty bars',
+    (await text('.sum-solids')).includes('None in the last 7 days') && !(await p.isVisible('.sum-solids .sum-chip'))
+    && (await p.locator('.sum-solids .sum-spark').count()) === 0);
   ok('a tile per tracker that counts', (await p.locator('.sum-tile').count()) === 4);
   ok('each tile draws the last 7 days, today last',
     (await p.locator('.sum-feed .sum-spark i').count()) === 7 &&
@@ -396,6 +401,12 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   const chartTitles = () => p.$$eval('#statsBody .stat-block h3', hs => hs.map(h => h.textContent).join());
   await p.click('.sum-sleep');
   ok('tapping a tile opens its 7-day chart', (await chartTitles()) === 'Sleep per day', await chartTitles());
+  {
+    // Sleep is on the top row: its chart opens under that row, above Diapers.
+    const [tile, chart, below] = await Promise.all(['.sum-sleep', '#statsBody', '.sum-diaper']
+      .map(s => p.$eval(s, e => e.getBoundingClientRect().top)));
+    ok('…right under the row it was tapped in', chart > tile && chart < below, `${tile} ${chart} ${below}`);
+  }
   ok('…and marks the tile open', (await p.getAttribute('.sum-sleep', 'aria-expanded')) === 'true');
   const sleepChart = p.locator('#statsBody .stat-block', { hasText: 'Sleep per day' });
   await sleepChart.locator('[data-col="5"]').click();
@@ -552,6 +563,36 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   await p.click('.tab[data-tab="home"]');
   await p.waitForSelector('.hero.has-photo', { timeout: 3000 }).catch(() => {});
   ok('the newest milestone photo stands in', await p.locator('.hero').evaluate(h => h.classList.contains('has-photo')));
+  await ctx.close();
+}
+{
+  // The store keeps its live list and id index cached; every change must show.
+  const now = Date.now();
+  const records = [];
+  for (let i = 0; i < 40; i++) records.push({ type: ['feed', 'diaper', 'sleep'][i % 3], at: now - i * 2 * H, end: null });
+  records[2].end = records[2].at + H;
+  const { ctx, p } = await phone('store-cache', { records });
+  const r = await p.evaluate(({ H }) => {
+    const now = Date.now(), from = now - 20 * H, to = now - 5 * H;
+    const want = Store.all().filter(x => x.at >= from && x.at < to).map(x => x.id);
+    const got = Store.between(from, to).map(x => x.id);
+    const before = Store.all().length;
+    const added = Store.add({ type: 'feed', at: now - 7 * H });
+    const afterAdd = Store.all().length;
+    const inRange = Store.between(from, to).some(x => x.id === added.id);
+    Store.remove(added.id);
+    const afterRemove = Store.all().length;
+    const merged = Store.merge([{ id: 'srv1', type: 'diaper', at: now - H, end: null, note: '', data: { kind: 'wet' }, rev: 5 }]);
+    return { same: JSON.stringify(want) === JSON.stringify(got), n: got.length, before, afterAdd, inRange,
+      afterRemove, merged, found: Store.get('srv1')?.type, gone: Store.get(added.id),
+      tomorrow: Fmt.dayLabel(now + 24 * H), today: Day.label(now) };
+  }, { H });
+  ok('between() matches a plain filter', r.same && r.n > 0, `${r.n} records`);
+  ok('an added record shows at once', r.afterAdd === r.before + 1 && r.inRange);
+  ok('a removed one goes at once', r.afterRemove === r.before && r.gone === null);
+  ok('a merged one can be looked up by id', r.merged === 1 && r.found === 'diaper');
+  ok('tomorrow is called tomorrow', r.tomorrow === 'Tomorrow', r.tomorrow);
+  ok('History still calls today Today', r.today === 'Today', r.today);
   await ctx.close();
 }
 

@@ -61,7 +61,10 @@ const Day = (() => {
   const subuh = (ms, lat, lon, method = 'jakim') => sunAt(ms, lat, lon, -(SUBUH[method] || SUBUH.jakim).angle);
 
   /* ── where each day starts ───────────────────────────────── */
-  let cache = new Map(), cacheFor = '';
+  /* Boundaries are cached per calendar date, and the cache is dropped when
+   * the settings behind them change. Settings are replaced, never edited in
+   * place (Store.saveSettings), so the object itself says whether they did. */
+  let cache = new Map(), cfg = null, cfgFrom = null;
 
   const MODES = ['midnight', 'fixed', 'sunrise', 'subuh'];
 
@@ -87,9 +90,12 @@ const Day = (() => {
   /** When the day starts on the local calendar date containing `ms`, and
    *  what that is: 'midnight', 'fixed', 'sunrise' or 'subuh'. */
   function boundary(ms) {
-    const cfg = setup();
-    const sig = JSON.stringify(cfg);
-    if (sig !== cacheFor) { cache = new Map(); cacheFor = sig; }
+    const s = Store.settings();
+    if (s !== cfgFrom) {
+      const next = setup();
+      if (JSON.stringify(next) !== JSON.stringify(cfg)) cache = new Map();
+      cfg = next; cfgFrom = s;
+    }
     const d = new Date(ms);
     const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
     if (!cache.has(key)) {
@@ -125,15 +131,7 @@ const Day = (() => {
 
   /** "Today", "Yesterday", "Thursday", "Mon, Oct 20" — counted in her days,
    *  so at 3am the night so far is still Today. */
-  function label(ms) {
-    const day = new Date(startOf(ms)); day.setHours(0, 0, 0, 0);
-    const today = new Date(start(0)); today.setHours(0, 0, 0, 0);
-    const diff = Math.round((today - day) / DAY_MS);
-    if (diff === 0) return 'Today';
-    if (diff === 1) return 'Yesterday';
-    if (diff < 7) return day.toLocaleDateString([], { weekday: 'long' });
-    return day.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  }
+  const label = ms => Fmt.dayLabel(startOf(ms), start(0));
 
   /** How today began: when, and what at — 'midnight', 'fixed', 'sunrise'
    *  or 'subuh'. */
@@ -148,10 +146,7 @@ const Day = (() => {
    *  of day, so a past day can be compared with today so far. */
   function totals(from, to, cut = Infinity) {
     const out = {};
-    for (const r of Store.all()) {
-      if (r.at < from || r.at >= to) continue;
-      Features.get(r.type)?.tally?.(r, out, { cut });
-    }
+    for (const r of Store.between(from, to)) Features.get(r.type)?.tally?.(r, out, { cut });
     return out;
   }
 

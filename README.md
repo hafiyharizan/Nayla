@@ -31,34 +31,10 @@ Anyone who taps "Not now" can find it again under **Settings → This phone**.
 ## What it does
 
 **Home** — where the app opens: an overview to look at, sized to fit one phone
-screen. There is nothing to log from here; that's all on **Log**.
+screen. Logging lives on **Log**; the only shortcuts here are on Right now's due cards.
 - A header photo with her name and age. Tap 📷 to pick one; it stays on that phone
   and is never uploaded. Until one is picked, the newest milestone photo stands in.
   **Settings → Baby → Remove home photo** takes it away again.
-- **Since last** — how long she has been awake (or asleep), and the time since her
-  last feed and diaper.
-- **Today** — feeds, sleep, diapers and solid meals since her day began (see *Her
-  day* below), each against what she usually has *by this time of day* over
-  the last 7 days (so 9am isn't compared with a whole day), with a badge —
-  **↑ 3 more**, **↓ 1h less** or **On track** — and the last 7 days drawn small, with
-  a dashed line at her average day. Tap a tile to open its full 7-day chart (feeds
-  open bottle volume too): a column per day, today on the right with its value.
-  Tap a day to read it out; tap again to go back. Tap the tile again to close it.
-- **Growing** — her latest weight, length and head size with their WHO percentiles.
-  Tap it to open the Growing tab.
-
-The top of Home says hello by the hour (with a **Night shift** for the 3am feed) and
-counts her age in days. Cards rise in when you open the tab.
-
-The app always opens on Home; a reload (such as the one after an update) keeps you on
-the tab you were using.
-
-**Log** — everything you tap (it used to be called **Now**).
-- A ring showing how long Nayla has been awake, filling toward the age-appropriate
-  wake window, with the button to start or end a sleep beside it. It turns blue while
-  she's asleep and red once she's past the window.
-- One-tap logging for a feed, diaper, sleep, bath, a dose of medicine, or a solid
-  meal, and **Say it instead** for voice.
 - **Right now** — one row of cards you swipe sideways, most urgent first,
   that drifts on to the next card every few seconds (it holds still while you
   touch it, and under reduced motion). It holds two kinds of card:
@@ -83,11 +59,34 @@ the tab you were using.
   - **Bath** — from her own rhythm once three baths are logged, otherwise every two
     days; only suggested in the daytime while she's awake.
 
-  Each due item has a button to log it, or to start or end the sleep.
+  Each due card has a shortcut — **Log a feed**, **She woke up**, **Fix it** — so the
+  thing it suggests is one tap from Home.
+- **Today** — feeds, sleep, diapers and solid meals since her day began (see *Her
+  day* below), each against what she usually has *by this time of day* over
+  the last 7 days (so 9am isn't compared with a whole day), with a badge —
+  **↑ 3 more**, **↓ 1h less** or **On track** — and the last 7 days drawn small, with
+  a dashed line at her average day. Tap a tile to open its full 7-day chart (feeds
+  open bottle volume too): a column per day, today on the right with its value.
+  Tap a day to read it out; tap again to go back. Tap the tile again to close it.
+- **Growing** — her latest weight, length and head size with their WHO percentiles.
+  Tap it to open the Growing tab.
+
+The top of Home says hello by the hour (with a **Night shift** for the 3am feed) and
+counts her age in days. Cards rise in when you open the tab.
+
+The app always opens on Home; a reload (such as the one after an update) keeps you on
+the tab you were using.
+
+**Log** — everything you tap (it used to be called **Now**).
+- A ring showing how long Nayla has been awake, filling toward the age-appropriate
+  wake window, with the button to start or end a sleep beside it. It turns blue while
+  she's asleep and red once she's past the window.
+- One-tap logging for a feed, diaper, sleep, bath, a dose of medicine, or a solid
+  meal, and **Say it instead** for voice.
 - The most recent entries. Tap one to edit it.
 
-While something on Log needs doing now — a warning, or a Next up card marked
-**Now** — the Log tab carries a red dot, so it shows from Home.
+While something needs doing now — a warning, or a Next up card marked **Now** —
+the Log tab carries a red dot: Home says what, Log is where you log it.
 
 **Growing** — the slow-moving things, looked back on over months.
 - **Growth:** latest weight, length and head size, each with its WHO percentile, and

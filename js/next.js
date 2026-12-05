@@ -74,7 +74,7 @@ const Next = (() => {
       const h = new Date(ts).getHours();
       return `tomorrow ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}`;
     }
-    return `on ${new Date(ts).toLocaleDateString([], { weekday: 'long' })}`;
+    return `on ${Fmt.weekday(ts)}`;
   }
 
   /** "3:10 PM", "yesterday 7:05 PM", "Monday" — when something last happened. */
@@ -82,7 +82,7 @@ const Next = (() => {
     const label = Fmt.dayLabel(ts);
     if (label === 'Today') return Fmt.clock(ts);
     if (label === 'Yesterday') return `yesterday ${Fmt.clock(ts)}`;
-    return new Date(ts).toLocaleDateString([], { weekday: 'long' });
+    return Fmt.weekday(ts);
   }
 
   /** "7:10 PM", or "tomorrow 2:10 AM" past midnight. */
@@ -293,7 +293,7 @@ const Next = (() => {
 
   function render() {
     const list = items();
-    const box = document.getElementById('logNext');
+    const box = document.getElementById('nowNext');
     box.hidden = !list.length;
     box.innerHTML = list.map((it, i) => `
       <li class="next next-${it.level}" data-next="${escapeHtml(it.key)}" style="--i:${i}">

@@ -32,7 +32,7 @@
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== name; });
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-on', t.dataset.tab === name));
     window.scrollTo(0, 0);
-    if (name === 'log') Carousel.restart();
+    if (name === 'home') Carousel.restart();
     render();
     enter();
   }
@@ -138,9 +138,6 @@
     const sleepOn = Store.trackerOn('sleep');
     $('#wakeCard').hidden = !sleepOn;
     if (!sleepOn) $('#fixSleep').hidden = true;
-    Alerts.render();
-    Next.render();
-    Carousel.refresh();
     renderList($('#recentList'), records.slice(0, 8), settings);
     if (!sleepOn) return;
 
@@ -253,10 +250,11 @@
       groups.get(key).push(r);
     }
 
-    target.innerHTML = [...groups.values()].map(group => {
+    const shown = enabled();
+    target.innerHTML = [...groups].map(([key, group]) => {
       const totals = dayTotals(group[0].at);
       // Only what happened, in the singular where it's one: "1 feed · 2h sleep".
-      const summary = enabled()
+      const summary = shown
         .map(f => f.daySummary ? f.daySummary(totals) : (() => {
           const c = f.todayCell?.(totals, settings);
           if (!c || c.value === 0 || c.value === '0m') return '';
@@ -267,13 +265,11 @@
         .join(' · ');
       return `<div class="day-group">
         <div class="day-head"><h3>${Day.label(group[0].at)}</h3><span>${escapeHtml(summary)}</span></div>
-        <ul class="entries" data-day="${Day.key(group[0].at)}"></ul>
+        <ul class="entries" data-day="${key}"></ul>
       </div>`;
     }).join('');
 
-    [...groups.entries()].forEach(([key, group]) => {
-      renderList(target.querySelector(`[data-day="${key}"]`), group, settings);
-    });
+    for (const [key, group] of groups) renderList(target.querySelector(`[data-day="${key}"]`), group, settings);
   }
 
   /* ── logging actions ─────────────────────────────────────── */
@@ -751,16 +747,16 @@
     const settings = Store.settings();
     const rows = [['type', 'start', 'end', 'duration_min', 'detail', `amount_${settings.units}`, 'note', 'more']];
     for (const r of [...Store.all()].reverse()) {
-      const feature = Features.get(r.type);
+      const { title, detail } = Features.get(r.type).describe(r, settings);
       rows.push([
         r.type,
         new Date(r.at).toISOString(),
         r.end ? new Date(r.end).toISOString() : '',
         r.end ? Math.round((r.end - r.at) / Fmt.MIN) : '',
-        feature.describe(r, settings).title,
+        title,
         r.data.amount != null ? Fmt.fromMl(r.data.amount, settings.units) : '',
         r.note || '',
-        feature.describe(r, settings).detail || '',
+        detail || '',
       ]);
     }
     download(`nayla-log-${stamp()}.csv`,
@@ -810,11 +806,11 @@
 
     buildChrome();
     refreshGuests();
-    // Home has no alerts of its own, so the Log tab carries a dot while
-    // something there needs doing now.
+    // Home says what needs doing; the Log tab carries a dot while something
+    // needs doing now, since that's where it gets logged.
     const urgent = Alerts.alerts().some(a => a.level === 'warn') || Next.items().some(i => i.level === 'now');
     document.querySelector('.tab[data-tab="log"]').classList.toggle('has-dot', urgent);
-    if (currentView === 'home') Home.render();
+    if (currentView === 'home') { Alerts.render(); Next.render(); Carousel.refresh(); Home.render(); }
     else if (currentView === 'log') renderLog();
     else if (currentView === 'growing') Growing.render($('#growingBody'), { renderList });
     else if (currentView === 'history') renderHistory();
@@ -823,7 +819,7 @@
 
   Growing.wire($('#growingBody'), render);
   Home.wire({ go: showView, toast });
-  Alerts.wire($('#view-log'), {
+  Alerts.wire($('#view-home'), {
     openSheet: type => openSheet(type),
     openEntry: id => { const r = Store.get(id); if (r) openSheet(r.type, r); },
     toggleSleep,
