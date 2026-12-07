@@ -221,9 +221,9 @@ const gran = await phone('gran');
 await gran.p.goto(gLink); await gran.p.waitForTimeout(1200);
 await tab(gran, 'log');
 ok('view-only: nothing to log with', !(await gran.p.isVisible('#quickGrid')) && !(await gran.p.isVisible('#sleepToggle')));
+ok('view-only: …but Log still shows how long since', (await gran.p.locator('#logSince .since').count()) > 0);
 await gran.p.click('.tab[data-tab="home"]');
 ok('view-only: Home has nothing to log with either', (await gran.p.locator('#view-home [data-log]:visible, #view-home [data-act^="log:"]:visible').count()) === 0);
-ok('view-only: Home still shows how long since', (await gran.p.locator('#homeSince .since').count()) > 0);
 ok('view-only: the strip says so', /view only/.test(await gran.p.textContent('#guestBar')));
 
 await mum.p.evaluate(() => Guest.create({ label: 'Short', canLog: true, until: Date.now() + 1500 }));

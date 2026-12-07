@@ -159,9 +159,9 @@ async function pngBuffer(p, color) {
   await p.locator('[data-tracker="sleep"]').uncheck();
   await tab(p, 'log');
   ok('wake card hidden when sleep is off', !(await visible(p, '#wakeCard')));
+  ok("…and Log's since-last row narrows to what is left",
+    (await p.locator('#logSince .since').count()) === 2);
   await tab(p, 'home');
-  ok("Home's since-last row narrows to what is left",
-    (await p.locator('#homeSince .since').count()) === 2);
   ok('…and its Today tile', (await p.locator('#homeSummary .sum-sleep').count()) === 0);
 
   // All three slow trackers off: the Growing tab goes.

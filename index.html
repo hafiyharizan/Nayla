@@ -91,13 +91,10 @@
       </label>
     </div>
 
-    <div class="since-row" id="homeSince"></div>
-
-    <h2 class="section-title" id="alertsTitle">Right now</h2>
     <!-- Alerts and Next up share one row of cards that swipes sideways and
          drifts on by itself (carousel.js). A due card carries a shortcut to log it. -->
     <div class="carousel" id="nowCarousel" role="region" aria-roledescription="carousel"
-         aria-labelledby="alertsTitle" tabindex="0">
+         aria-label="Right now" tabindex="0">
       <ul class="alerts" id="nowAlerts"></ul>
       <ul class="next-list" id="nowNext"></ul>
     </div>
@@ -136,6 +133,8 @@
     </div>
 
     <button class="fixup" id="fixSleep" hidden></button>
+
+    <div class="since-row" id="logSince"></div>
 
     <h2 class="section-title" id="quickTitle">Log something</h2>
     <div class="quick-grid" id="quickGrid"></div>

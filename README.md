@@ -35,10 +35,7 @@ screen. Logging lives on **Log**; the only shortcuts here are on Right now's due
 - A header photo with her name and age. Tap 📷 to pick one; it stays on that phone
   and is never uploaded. Until one is picked, the newest milestone photo stands in.
   **Settings → Baby → Remove home photo** takes it away again.
-- **Since last** — three cards at a glance: how long she's been awake (or asleep),
-  with a bar through her wake window, and how long since her last feed and diaper,
-  with what it was and the time. Read-only: tap one to go to Log.
-- **Right now** — one row of cards you swipe sideways, most urgent first,
+- **Right now** — straight under the photo, with no heading: one row of cards you swipe sideways, most urgent first,
   that drifts on to the next card every few seconds (it holds still while you
   touch it, and under reduced motion). It holds two kinds of card:
 - *Alerts* — up to five worked out from the log:
@@ -84,10 +81,11 @@ the tab you were using.
 - A ring showing how long Nayla has been awake, filling toward the age-appropriate
   wake window, with the button to start or end a sleep beside it. It turns blue while
   she's asleep and red once she's past the window.
+- **Since last** — three cards under the ring: how long she's been awake (or
+  asleep), with a bar through her wake window and when she woke, and how long
+  since her last feed and diaper, with what it was and the time.
 - One-tap logging for a feed, diaper, sleep, bath, a dose of medicine, or a solid
-  meal, and **Say it instead** for voice. Each button says when its last entry was
-  — *Last 12:24 PM*, *Woke 11:59 AM*, *Asleep since 9:10 PM* — so Home answers
-  "how long ago" and Log answers "when", without repeating each other.
+  meal, and **Say it instead** for voice.
 - The most recent entries. Tap one to edit it.
 
 While something needs doing now — a warning, or a Next up card marked **Now** —
