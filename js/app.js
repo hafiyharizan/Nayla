@@ -85,7 +85,8 @@
     const quick = enabled().filter(f => f.quick);
     $('#quickGrid').innerHTML = quick.map(f =>
       `<button class="quick quick-${f.type}" data-log="${f.type}">
-         <span class="quick-icon">${f.icon}</span><span>${f.label}</span>
+         <span class="quick-icon">${f.icon}</span>
+         <span class="quick-text"><span>${f.label}</span>${lastLine(f)}</span>
        </button>`).join('');
     $('#quickTitle').hidden = !quick.length;
     $('#quickGrid').style.setProperty('--cols', quick.length === 4 ? 2 : Math.min(3, quick.length) || 1);
@@ -127,6 +128,19 @@
   }
 
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+
+  /** The small line under a log button: when its last entry was, as a clock
+   *  time — Home's cards say how long ago, this says when. A sleep says when
+   *  she fell asleep while it runs, and when she woke once it's over. */
+  function lastLine(f) {
+    const r = Store.latest(f.type);
+    if (!r) return '';
+    const sleep = f.type === 'sleep';
+    const at = sleep && r.end ? r.end : r.at;
+    const when = Fmt.dayKey(at) === Fmt.dayKey(Date.now()) ? Fmt.clock(at) : Fmt.dayLabel(at);
+    const word = sleep ? (r.end ? 'Woke' : 'Asleep since') : 'Last';
+    return `<span class="quick-last">${word} ${escapeHtml(when)}</span>`;
+  }
 
   /* ── LOG view ────────────────────────────────────────────── */
   /* Everything that is done rather than looked at: the wake-window ring and

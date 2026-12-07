@@ -596,6 +596,31 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   await ctx.close();
 }
 
+{
+  // How long since on Home, when on Log — the same entries, not the same view.
+  const now = Date.now();
+  const { ctx, p } = await phone('since-cards', { records: [
+    { type: 'sleep', at: now - 3 * H, end: now - 75 * 60000 },
+    { type: 'feed', at: now - 50 * 60000, data: { method: 'bottle', amount: 120 } },
+    { type: 'diaper', at: now - 4 * H, data: { kind: 'wet' } },
+  ] });
+  await p.click('.tab[data-tab="home"]');
+  const card = async t => (await p.textContent(`#homeSince .since-${t}`)).replace(/\s+/g, ' ').trim();
+  const feed = await card('feed');
+  ok('Home: the feed card says how long, what and when', /Since feed 50m Bottle · 120 ml at \d/.test(feed), feed);
+  ok('…the diaper card too', /Since diaper 4h/.test(await card('diaper')), await card('diaper'));
+  ok('…and the awake card shows her window', /Awake 1h 15m/.test(await card('sleep')) && await p.isVisible('#homeSince .since-sleep .since-bar'));
+  ok('…with no log buttons of their own', (await p.locator('#homeSince button button, #homeSince [data-log]').count()) === 0);
+  await p.click('#homeSince .since-feed');
+  ok('tapping a card goes to Log', await p.isVisible('#view-log'));
+  const last = async t => (await p.textContent(`#quickGrid .quick-${t} .quick-last`)).trim();
+  ok('Log: each button says when its last entry was', /^Last \d/.test(await last('feed')) && /^Last \d/.test(await last('diaper')), await last('feed'));
+  ok('…the sleep button when she woke', /^Woke \d/.test(await last('sleep')), await last('sleep'));
+  await p.click('#sleepToggle'); await p.waitForTimeout(150);
+  ok('…or since when she sleeps', /^Asleep since \d/.test(await last('sleep')), await last('sleep'));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 

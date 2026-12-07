@@ -383,7 +383,65 @@ main { padding: 0 20px; max-width: 620px; margin: 0 auto; }
 }
 .icon-btn:active { transform: scale(.93); background: var(--surface-3); }
 
-.wake-card[hidden], .section-title[hidden] { display: none; }
+/* ── Home: since last ─────────────────────────────────────── */
+.since-row { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 8px; margin-top: 10px; }
+.since-row[hidden], .wake-card[hidden], .section-title[hidden] { display: none; }
+.since {
+  position: relative;
+  display: flex; flex-direction: column; align-items: stretch;
+  min-width: 0;
+  border: 0; font: inherit; color: var(--text); text-align: left;
+  cursor: pointer;
+  transition: transform .14s cubic-bezier(.3,.8,.35,1);
+  padding: 10px 10px 11px 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  --dot: var(--text-dim);
+}
+.since-sleep  { --dot: var(--sleep);  --dot-soft: var(--sleep-soft); }
+.since-feed   { --dot: var(--feed);   --dot-soft: var(--feed-soft); }
+.since-diaper { --dot: var(--diaper); --dot-soft: var(--diaper-soft); }
+.since:active { transform: scale(.97); }
+.since.is-sleeping { background: var(--sleep-soft); }
+.since.is-over { background: var(--warn-soft); }
+.since.is-over .since-value { color: var(--danger); }
+
+.since-icon {
+  display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  margin-bottom: 8px;
+  background: var(--dot-soft, var(--surface-3));
+  font-size: 14px; line-height: 1;
+}
+.since.is-sleeping .since-icon, .since.is-over .since-icon { background: var(--surface); }
+
+.since-label {
+  font-size: 11.5px; font-weight: 600; color: var(--text-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.since-value {
+  font-family: var(--display);
+  font-size: 21px; font-weight: 700;
+  letter-spacing: -.04em; line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.since-detail, .since-meta {
+  font-size: 11px; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.since-detail { margin-top: 3px; font-weight: 500; color: var(--text-soft); }
+.since-meta { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.since.is-over .since-detail { color: var(--danger); }
+/* How far through her wake window she is. */
+.since-bar {
+  display: block; height: 4px; margin-top: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dot) 18%, transparent);
+  overflow: hidden;
+}
+.since-bar i { display: block; height: 100%; border-radius: inherit; background: var(--dot); }
+.since.is-over .since-bar i { background: var(--danger); }
 
 /* ── log something ─────────────────────────────────────────── */
 /* Three across (two when there are four, so they make a tidy 2×2), with
@@ -424,6 +482,15 @@ main { padding: 0 20px; max-width: 620px; margin: 0 auto; }
 }
 
 .quick-icon { font-size: 26px; line-height: 1; }
+.quick-text { display: flex; flex-direction: column; min-width: 0; width: 100%; }
+/* When its last entry was: a clock time, under the label. */
+.quick-last {
+  margin-top: 1px;
+  font-size: 11.5px; font-weight: 500; letter-spacing: 0;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .quick-feed   { background: var(--feed-soft); }
 .quick-diaper { background: var(--diaper-soft); }
 .quick-sleep  { background: var(--sleep-soft); }
@@ -1433,7 +1500,7 @@ body[data-view="home"] .topbar { display: none; }
 .alert-x:active { background: var(--surface-2); }
 
 /* Cards float a breath off the page. */
-.alert, .next, .g-tile, .m-card, .f-row, .home-growth, .guest-row { box-shadow: var(--shadow); }
+.since, .alert, .next, .g-tile, .m-card, .f-row, .home-growth, .guest-row { box-shadow: var(--shadow); }
 .quick { box-shadow: var(--shadow-sm); }
 
 /* ── babysitter access ─────────────────────────────────────── */
@@ -1684,6 +1751,7 @@ body[data-view="home"] .topbar { display: none; }
 .is-entering .hero,
 .is-entering .next,
 .is-entering .alert,
+.is-entering .since,
 .is-entering .sum-tile,
 .is-entering .stat-block {
   animation: rise-in .5s cubic-bezier(.22, 1, .36, 1) both;

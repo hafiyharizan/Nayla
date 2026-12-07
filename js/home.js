@@ -193,6 +193,66 @@ const Home = (() => {
     return Boolean(await Photos.get(HEADER_ID, false));
   }
 
+  /* ── since last ──────────────────────────────────────────── */
+  /** How long since: awake or asleep for how long, then the time since each
+   *  tracker's last entry that has a status (feed, diaper), with what it was.
+   *  Read-only — Home is the glance. Logging is on Log, where each button
+   *  carries the clock time of its last entry; tapping a card goes there,
+   *  and a due card under Right now carries its own shortcut. */
+  function since() {
+    const s = Store.settings();
+    const out = [];
+    if (on('sleep')) {
+      const st = Wake.state(Store.all(), Fmt.ageMonths(s.dob));
+      // A stale reading is a gap in the log, not a real duration.
+      const unknown = st.elapsedMs == null || st.stale;
+      const value = unknown ? '—' : Fmt.duration(st.elapsedMs);
+      let detail = '', meta = '', progress = null;
+      if (st.sleeping) { detail = `since ${Fmt.clock(st.since)}`; }
+      else if (st.forgotten) detail = 'A sleep was left running';
+      else if (unknown) detail = 'No sleep logged lately';
+      else {
+        meta = `woke ${Fmt.clock(st.since)}`;
+        if (st.range) {
+          progress = Math.min(1, st.ratio ?? 0);
+          detail = st.status === 'over' ? 'Past her window'
+            : st.status === 'due' ? 'Sleep window now'
+            : `Aim ${Fmt.duration(st.range.min * Fmt.MIN)}–${Fmt.duration(st.range.max * Fmt.MIN)}`;
+        }
+      }
+      out.push({ type: 'sleep', icon: st.sleeping ? Features.get('sleep').icon : '☀️',
+        label: st.sleeping ? 'Asleep' : 'Awake', value, detail, meta, progress,
+        state: st.sleeping ? 'is-sleeping' : st.status === 'over' ? 'is-over' : '' });
+    }
+    for (const f of Features.all().filter(f => f.statusLabel && f.type !== 'sleep' && on(f.type))) {
+      const record = Store.latest(f.type, { completedOnly: Boolean(f.statusCompletedOnly) });
+      const what = record ? f.status?.(record, s) : '';
+      out.push({ type: f.type, icon: f.icon, label: f.statusLabel,
+        value: record ? f.statusValue(record, s) : '—',
+        detail: record ? what : 'Nothing logged yet',
+        meta: record ? `at ${Fmt.clock(record.at)}` : '',
+        progress: null, state: '' });
+    }
+    return out;
+  }
+
+  function renderSince() {
+    const list = since();
+    const box = document.getElementById('homeSince');
+    box.hidden = !list.length;
+    box.style.setProperty('--cols', list.length || 1);
+    box.innerHTML = list.map((t, i) => `
+      <button type="button" class="since since-${t.type} ${t.state}" style="--i:${i}" data-home-since>
+        <span class="since-icon" aria-hidden="true">${t.icon}</span>
+        <span class="since-label">${escapeHtml(t.label)}</span>
+        <b class="since-value">${escapeHtml(t.value)}</b>
+        ${t.progress != null
+          ? `<span class="since-bar" aria-hidden="true"><i style="width:${(t.progress * 100).toFixed(1)}%"></i></span>` : ''}
+        ${t.detail ? `<span class="since-detail">${escapeHtml(t.detail)}</span>` : ''}
+        ${t.meta ? `<span class="since-meta">${escapeHtml(t.meta)}</span>` : ''}
+      </button>`).join('');
+  }
+
   /* ── today ───────────────────────────────────────────────── */
   const CHIP = { up: '↑', down: '↓' };
   let openChart = null;                      // the tracker whose chart is open
@@ -365,6 +425,7 @@ const Home = (() => {
 
   function render() {
     renderHero();
+    renderSince();
     const week = days();
     renderToday(week);
     renderWeek(week);
@@ -391,6 +452,7 @@ const Home = (() => {
   function wire({ go, toast }) {
     const view = document.getElementById('view-home');
     view.addEventListener('click', e => {
+      if (e.target.closest('[data-home-since]')) { go('log'); return; }
       const tile = e.target.closest('[data-open]');
       if (tile) { toggleChart(tile.dataset.open); return; }
       const col = e.target.closest('[data-col]');
