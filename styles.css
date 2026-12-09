@@ -1607,8 +1607,7 @@ body[data-view="home"] .topbar { display: none; }
    fits one screen. */
 #view-home .section-title, #view-home .section-meta { margin-top: 18px; margin-bottom: 9px; }
 
-/* Today: one pastel tile per tracker, like the log buttons on Log. Each is
-   a button that opens its 7-day chart below the tiles. */
+/* Today: one pastel tile per tracker, like the log buttons on Log. */
 .sum-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .sum-grid[hidden] { display: none; }
 .sum-tile {
@@ -1616,19 +1615,11 @@ body[data-view="home"] .topbar { display: none; }
   --mark: var(--text-dim);
   display: flex; flex-direction: column;
   min-width: 0;
-  padding: 10px 12px 11px;
+  padding: 14px 14px 15px;
   background: var(--soft);
-  border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: transform .14s cubic-bezier(.3,.8,.35,1), box-shadow .18s ease;
 }
-.sum-tile:active { transform: scale(.98); }
-.sum-tile.is-open { box-shadow: inset 0 0 0 2px var(--mark); }
-.sum-tile.is-wide { grid-column: 1 / -1; }
 /* Night: a flat 20% mix of a pastel into near-black turns muddy (the feed
    yellow goes olive). A soft diagonal wash keeps the hue reading as colour. */
 :root[data-theme="dark"] .sum-tile {
@@ -1637,7 +1628,6 @@ body[data-view="home"] .topbar { display: none; }
                             color-mix(in srgb, var(--mark) 9%, var(--surface)) 100%);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mark) 22%, transparent);
 }
-:root[data-theme="dark"] .sum-tile.is-open { box-shadow: inset 0 0 0 2px var(--mark); }
 /* Nothing this week: the tile steps back. */
 .sum-tile.is-quiet .sum-value { color: var(--text-dim); }
 .sum-tile.is-quiet .sum-note { margin-top: auto; padding-top: 8px; }
@@ -1646,7 +1636,7 @@ body[data-view="home"] .topbar { display: none; }
 .sum-diaper { --soft: var(--diaper-soft); --mark: var(--diaper); }
 .sum-solids { --soft: var(--solids-soft); --mark: var(--solids); }
 
-.sum-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; }
+.sum-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
 .sum-chip {
   padding: 3px 8px;
   border-radius: 999px;
@@ -1657,38 +1647,42 @@ body[data-view="home"] .topbar { display: none; }
 }
 .sum-chip.is-same { color: var(--text-soft); font-weight: 500; }
 .sum-label {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12.5px; font-weight: 600; color: var(--text-soft); white-space: nowrap;
+  font-size: 13px; font-weight: 600; color: var(--text-soft); white-space: nowrap;
 }
-/* The tracker's icon in a small round, as on the Log buttons. */
+/* The tracker's icon in a round, as on the Log buttons. */
 .sum-icon {
-  display: grid; place-items: center;
-  width: 22px; height: 22px; border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  font-size: 12px; line-height: 1;
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--surface);
+  font-size: 17px; line-height: 1;
 }
 .sum-value {
   display: block; margin-top: 2px;
   font-family: var(--display);
-  font-size: 26px; font-weight: 700; letter-spacing: -.05em; line-height: 1.1;
+  font-size: 30px; font-weight: 700; letter-spacing: -.05em; line-height: 1.1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* The last seven days, small: today darkest, her usual day dashed. */
-.sum-spark {
-  position: relative; display: flex; align-items: flex-end; gap: 4px;
-  height: 22px; margin: 7px 0 6px;
+/* Today so far against her usual whole day; the tick is where she usually
+   is by now. */
+.sum-meter {
+  position: relative; display: block;
+  height: 8px; margin: 10px 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
-.sum-spark i {
-  flex: 1; min-height: 2px;
-  border-radius: 3px 3px 1px 1px;
-  background: var(--mark); opacity: .32;
-  transform-origin: center bottom;
+.sum-meter i {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  border-radius: 999px;
+  background: var(--mark);
+  transform-origin: left center;
 }
-.sum-spark i.is-today { opacity: 1; }
-.sum-spark s {
-  position: absolute; left: 0; right: 0; height: 0;
-  border-top: 1px dashed var(--text); opacity: .35;
+.sum-meter s {
+  position: absolute; top: -3px; bottom: -3px;
+  width: 2px; margin-left: -1px;
+  border-radius: 2px;
+  background: var(--text);
+  opacity: .5;
 }
 .sum-note {
   display: block;
@@ -1697,12 +1691,10 @@ body[data-view="home"] .topbar { display: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* The chart a tile opened. */
-/* It lives in the tile grid, spanning it, under the row that opened it. */
-#statsBody { grid-column: 1 / -1; min-width: 0; }
-#statsBody[hidden] { display: none; }
+/* Last 7 days: a chart per tracker, one under another. */
+#statsBody[hidden], .section-head[hidden] { display: none; }
 #statsBody .stat-block { margin: 0; }
-#statsBody .stat-block + .stat-block { margin-top: 8px; }
+#statsBody .stat-block + .stat-block { margin-top: 10px; }
 
 /* Growing: her latest measurements, a tap from the Growing tab. */
 .home-growth {
@@ -1736,6 +1728,7 @@ body[data-view="home"] .topbar { display: none; }
 
 /* A tab opening: cards rise in, a beat apart, and the bars grow. */
 @keyframes rise-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
 @keyframes grow-y { from { transform: scaleY(0); } }
 .is-entering .hero,
 .is-entering .next,
@@ -1746,7 +1739,7 @@ body[data-view="home"] .topbar { display: none; }
   animation: rise-in .5s cubic-bezier(.22, 1, .36, 1) both;
   animation-delay: calc(var(--i, 0) * 55ms);
 }
-.is-entering .sum-spark i { animation: grow-y .6s .15s cubic-bezier(.3, 1.35, .5, 1) both; }
+.is-entering .sum-meter i { animation: grow-x .8s .2s cubic-bezier(.22, 1, .36, 1) both; }
 .is-entering .col-bar {
   transform-box: fill-box; transform-origin: center bottom;
   animation: grow-y .6s cubic-bezier(.3, 1.35, .5, 1) both;

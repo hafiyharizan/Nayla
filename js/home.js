@@ -1,15 +1,15 @@
-/* Home: the screen the app opens on — an overview to look at, with nothing
- * to log from. Everything that is done lives on Log.
+/* Home: the screen the app opens on — an overview to look at. Logging lives
+ * on Log; a due card under Right now carries its one-tap shortcut.
  *
- * Top to bottom, sized to fit one phone screen without scrolling:
+ * Top to bottom:
  *   a header photo   picked on this phone and kept on this phone; until one
  *                    is picked, the newest milestone photo this phone has
- *   since last       how long she has been awake (or asleep), and since her
- *                    last feed and diaper
+ *   right now        alerts and Next up, one sideways row of cards
  *   today            each tracker's total since her day began, against what
- *                    she usually has by this time of day, with the last 7
- *                    days drawn small underneath. Tapping a tile opens that
- *                    tracker's full 7-day chart below the tiles.
+ *                    she usually has by this time of day: a bar filling
+ *                    toward her usual whole day, ticked where she usually
+ *                    is by now
+ *   last 7 days      a column chart per tracker; tap a day to read it out
  *   growing          her latest weight, length and head size, with their
  *                    WHO percentiles
  */
@@ -77,15 +77,16 @@ const Home = (() => {
       const value = m.get(week[0].totals);
       const usual = usualDay(week, m.get);
       const tile = { type, label: m.label, icon: Features.get(type).icon,
-        value, shown: m.show(value), byNow: null, perDay: null, perDayRaw: null, trend: null, delta: '',
-        spark: oldestFirst(week).map(d => m.get(d.totals)) };
+        value, shown: m.show(value), byNow: null, perDay: null, trend: null, delta: '',
+        week: oldestFirst(week).map(d => m.get(d.totals)) };
       if (!usual) return tile;
 
       const byNow = mean(usual.logged.map(d => m.get(d.soFar)));
       const diff = value - byNow;
       tile.byNow = m.show(byNow);
       tile.perDay = m.show(usual.perDay);
-      tile.perDayRaw = usual.perDay;
+      tile.fill = Math.min(1, value / usual.perDay);
+      tile.mark = Math.min(1, byNow / usual.perDay);
       if (Math.abs(diff) >= m.step && (byNow === 0 || Math.abs(diff) / byNow > 0.15)) {
         tile.trend = diff > 0 ? 'up' : 'down';
         tile.delta = `${(m.delta || m.show)(Math.abs(diff))} ${diff > 0 ? m.more : m.less}`;
@@ -105,7 +106,7 @@ const Home = (() => {
       { key: 'feedMl', type: 'feed',   title: 'Bottle volume per day', get: t => t.feedMl || 0,
         show: ml => Fmt.amount(ml, units), optional: true },
       { key: 'diaper', type: 'diaper', title: 'Diapers per day', get: METRIC.diaper.get, show: count },
-      { key: 'solids', type: 'solids', title: 'Solid meals per day', get: METRIC.solids.get, show: count },
+      { key: 'solids', type: 'solids', title: 'Solid meals per day', get: METRIC.solids.get, show: count, optional: true },
     ].filter(c => on(c.type));
   }
 
@@ -195,7 +196,6 @@ const Home = (() => {
 
   /* ── today ───────────────────────────────────────────────── */
   const CHIP = { up: '↑', down: '↓' };
-  let openChart = null;                      // the tracker whose chart is open
 
   /** "since midnight", "since 6:00 AM", "since Subuh, 4:37 AM" — and
    *  "…yesterday" at 3am — so it's plain when her day began. */
@@ -208,35 +208,8 @@ const Home = (() => {
     return name ? `since ${name}, ${when}` : `since ${when}`;
   }
 
-  /** Seven little columns, today last and darkest, and her usual day as a
-   *  dashed line. The full chart is a tap away. */
-  function spark(values, perDay) {
-    const max = Math.max(...values, perDay || 0) || 1;
-    const pct = v => (v / max * 100).toFixed(1);
-    return `<span class="sum-spark" aria-hidden="true">${
-      values.map((v, i) => `<i${i === 6 ? ' class="is-today"' : ''} style="height:${pct(v)}%"></i>`).join('')
-    }${perDay != null ? `<s style="bottom:${pct(perDay)}%"></s>` : ''}</span>`;
-  }
-
-  /* The open chart sits in the grid itself, right under the row of the tile
-   * that opened it, rather than below every tile — the top row's chart would
-   * otherwise open half a screen away from the finger that asked for it.
-   * Grid `order` places it: tiles take the even slots, the chart the odd one
-   * after its row. */
-  let statsEl = null;
-  const COLS = 2;
-
-  function placeChart(box, tiles) {
-    statsEl ??= document.getElementById('statsBody');
-    box.append(statsEl);
-    const at = tiles.findIndex(t => t.type === openChart);
-    const rowEnd = Math.min((Math.floor(Math.max(at, 0) / COLS) + 1) * COLS, tiles.length) - 1;
-    statsEl.style.order = 2 * rowEnd + 1;
-  }
-
   function renderToday(week) {
     const tiles = today(week);
-    if (openChart && !tiles.some(t => t.type === openChart)) openChart = null;
     const box = document.getElementById('homeSummary');
     box.hidden = !tiles.length;
     document.getElementById('summaryHead').hidden = !tiles.length;
@@ -247,29 +220,31 @@ const Home = (() => {
         : t.trend ? `<span class="sum-chip is-${t.trend}">${CHIP[t.trend]} ${escapeHtml(t.delta)}</span>` : '';
       // Nothing at all in a week (solids before she starts, say): no flat
       // row of empty bars, just a quiet word.
-      const quiet = t.value === 0 && t.spark.every(v => v === 0);
+      const quiet = t.value === 0 && t.week.every(v => v === 0);
       const notes = quiet
         ? `<em class="sum-note">None in the last 7 days</em>`
         : t.perDay == null
         ? `<em class="sum-note">Not enough days yet</em>`
         : `<em class="sum-note">Usually ${escapeHtml(t.byNow)} by now</em>
            <em class="sum-note">Avg ${escapeHtml(t.perDay)} a day</em>`;
-      const open = openChart === t.type;
-      const wide = i === tiles.length - 1 && i % COLS === 0;
+      // How far through her usual whole day she is, and a tick where she
+      // usually is by now.
+      const meter = t.perDay == null || quiet ? '' : `
+        <span class="sum-meter" role="img"
+              aria-label="${escapeHtml(`${t.shown} so far; usually ${t.byNow} by now, ${t.perDay} in a whole day`)}">
+          <i style="width:${(t.fill * 100).toFixed(1)}%"></i><s style="left:${(t.mark * 100).toFixed(1)}%"></s>
+        </span>`;
       return `
-      <button class="sum-tile sum-${t.type} ${open ? 'is-open' : ''} ${quiet ? 'is-quiet' : ''} ${wide ? 'is-wide' : ''}"
-              data-open="${t.type}" style="--i:${i};order:${2 * i}"
-              aria-expanded="${open}" aria-controls="statsBody">
-        <span class="sum-top"><span class="sum-label"><span class="sum-icon" aria-hidden="true">${t.icon}</span>${t.label}</span>${chip}</span>
+      <div class="sum-tile sum-${t.type} ${quiet ? 'is-quiet' : ''}" style="--i:${i}">
+        <span class="sum-top"><span class="sum-icon" aria-hidden="true">${t.icon}</span>${chip}</span>
+        <span class="sum-label">${t.label}</span>
         <b class="sum-value">${escapeHtml(t.shown)}</b>
-        ${quiet ? '' : spark(t.spark, t.perDayRaw)}
-        ${notes}
-      </button>`;
+        ${meter}${notes}
+      </div>`;
     }).join('');
-    placeChart(box, tiles);
   }
 
-  /* ── the 7-day chart, opened from a tile ─────────────────── */
+  /* ── the 7-day charts ────────────────────────────────────── */
   /* One column per day, oldest on the left, today on the right with its
    * value on the cap. Tapping a column reads it out above the chart;
    * tapping it again goes back to her usual day. */
@@ -319,17 +294,21 @@ const Home = (() => {
 
   function renderWeek(week = days()) {
     const box = document.getElementById('statsBody');
-    if (!openChart) { box.innerHTML = ''; box.hidden = true; return; }
     const units = Store.settings().units;
     const order = oldestFirst(week);
     const charts = weekCharts(units)
-      .filter(c => c.type === openChart)
       .map(c => ({ c, cols: order.map((d, i) => ({ value: c.get(d.totals), start: d.start,
         short: weekday(d.start, i),
         long: i === 6 ? 'Today so far' : Fmt.weekday(d.start) })) }))
       .filter(({ c, cols }) => !c.optional || cols.some(d => d.value > 0));
 
+    document.getElementById('weekHead').hidden = !charts.length;
     box.hidden = !charts.length;
+    if (!charts.some(({ cols }) => cols.some(d => d.value > 0))) {
+      box.innerHTML = charts.length
+        ? `<p class="empty">Log a few days and trends will show up here.</p>` : '';
+      return;
+    }
     box.innerHTML = charts.map(({ c, cols }, n) => {
       const perDay = usualDay(week, c.get)?.perDay ?? null;
       const pick = picked[c.key];
@@ -371,14 +350,6 @@ const Home = (() => {
     renderGrowth();
   }
 
-  function toggleChart(type) {
-    openChart = openChart === type ? null : type;
-    const week = days();
-    renderToday(week);
-    renderWeek(week);
-    if (openChart) document.getElementById('statsBody').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-
   function pickColumn(col) {
     const key = col.dataset.chart, i = Number(col.dataset.col);
     picked[key] = picked[key] === i ? undefined : i;
@@ -391,8 +362,6 @@ const Home = (() => {
   function wire({ go, toast }) {
     const view = document.getElementById('view-home');
     view.addEventListener('click', e => {
-      const tile = e.target.closest('[data-open]');
-      if (tile) { toggleChart(tile.dataset.open); return; }
       const col = e.target.closest('[data-col]');
       if (col) { pickColumn(col); return; }
       if (e.target.closest('#homeGrowth')) go('growing');

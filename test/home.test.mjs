@@ -91,7 +91,6 @@ const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
   ok('Home holds Right now: alerts and Next up', (await p.locator('#view-home #nowAlerts, #view-home #nowNext').count()) === 2);
   ok('…with no log buttons of its own, only shortcuts on due cards', (await p.locator('#view-home [data-log]').count()) === 0);
   ok('…and Log keeps only the logging', (await p.locator('#view-log .alerts, #view-log .next-list').count()) === 0);
-  ok('the 7-day charts wait for a tile to be tapped', !(await p.isVisible('#view-home #statsBody')));
   ok('the name is in the photo, so the plain header steps aside', !(await p.isVisible('.topbar')));
   ok('…and comes back on other tabs', await (async () => { await p.click('.tab[data-tab="history"]'); return p.isVisible('.topbar'); })());
 
@@ -388,37 +387,28 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('a whole day includes its night, unsplit', sleep.includes('Usually 2h 30m by now') && sleep.includes('Avg 11h 30m a day'), sleep);
   ok('less than usual says how much less', (await text('.sum-sleep .sum-chip')) === '↓ 30m less');
   ok('diapers on track', (await text('.sum-diaper .sum-chip')) === 'On track');
-  ok('a tracker with nothing this week says so, without empty bars',
+  ok('a tracker with nothing this week says so, without an empty bar',
     (await text('.sum-solids')).includes('None in the last 7 days') && !(await p.isVisible('.sum-solids .sum-chip'))
-    && (await p.locator('.sum-solids .sum-spark').count()) === 0);
+    && (await p.locator('.sum-solids .sum-meter').count()) === 0);
   ok('a tile per tracker that counts', (await p.locator('.sum-tile').count()) === 4);
-  ok('each tile draws the last 7 days, today last',
-    (await p.locator('.sum-feed .sum-spark i').count()) === 7 &&
-    Math.abs(parseFloat(await p.$eval('.sum-feed .sum-spark i.is-today', i => i.style.height)) - 83.3) < 0.1);
-  ok('…with her usual day as a line', await p.isVisible('.sum-feed .sum-spark s'));
+  // Feeds: 5 so far, usually 3 by now, 6 in a whole day.
+  const meter = await p.$eval('.sum-feed .sum-meter', m => ({
+    fill: parseFloat(m.querySelector('i').style.width), mark: parseFloat(m.querySelector('s').style.left) }));
+  ok('each tile fills toward her usual whole day', Math.abs(meter.fill - 83.3) < 0.1, JSON.stringify(meter));
+  ok('…ticked where she usually is by now', Math.abs(meter.mark - 50) < 0.1, JSON.stringify(meter));
 
-  // The 7-day charts: a tile opens its own, and only one is open at a time.
+  // Last 7 days: every chart, all the time, under the tiles.
   const chartTitles = () => p.$$eval('#statsBody .stat-block h3', hs => hs.map(h => h.textContent).join());
-  await p.click('.sum-sleep');
-  ok('tapping a tile opens its 7-day chart', (await chartTitles()) === 'Sleep per day', await chartTitles());
-  {
-    // Sleep is on the top row: its chart opens under that row, above Diapers.
-    const [tile, chart, below] = await Promise.all(['.sum-sleep', '#statsBody', '.sum-diaper']
-      .map(s => p.$eval(s, e => e.getBoundingClientRect().top)));
-    ok('…right under the row it was tapped in', chart > tile && chart < below, `${tile} ${chart} ${below}`);
-  }
-  ok('…and marks the tile open', (await p.getAttribute('.sum-sleep', 'aria-expanded')) === 'true');
+  ok('a 7-day chart per tracker, always shown', (await chartTitles()) === 'Sleep per day,Feeds per day,Diapers per day',
+    await chartTitles());
+  ok('…under a Last 7 days heading, below the tiles', await p.isVisible('#weekHead') && await p.evaluate(() =>
+    document.getElementById('statsBody').getBoundingClientRect().top > document.getElementById('homeSummary').getBoundingClientRect().bottom));
   const sleepChart = p.locator('#statsBody .stat-block', { hasText: 'Sleep per day' });
   await sleepChart.locator('[data-col="5"]').click();
   ok('yesterday holds its whole night', (await sleepChart.locator('.chart-readout').textContent()) === `${await p.evaluate(() =>
     new Date(2026, 9, 30).toLocaleDateString([], { weekday: 'long' }))} · 11h 30m`, await sleepChart.locator('.chart-readout').textContent());
   await sleepChart.locator('[data-col="5"]').click();
   ok('tapping it again goes back', (await sleepChart.locator('.chart-readout').textContent()) === 'Usually 11h 30m a day');
-  await p.click('.sum-feed');
-  ok('another tile swaps the chart', (await chartTitles()) === 'Feeds per day', await chartTitles());
-  await p.click('.sum-feed');
-  ok('tapping the open tile closes it', !(await p.isVisible('#statsBody')));
-  await p.click('.sum-feed');
   const feedChart = p.locator('#statsBody .stat-block', { hasText: 'Feeds per day' });
   ok('the chart reads out her usual day', (await feedChart.locator('.chart-readout').textContent()) === 'Usually 6 a day');
   ok("today's column carries its value", (await feedChart.locator('.c-cap').textContent()) === '5');

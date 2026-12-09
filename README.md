@@ -64,10 +64,13 @@ screen. Logging lives on **Log**; the only shortcuts here are on Right now's due
 - **Today** — feeds, sleep, diapers and solid meals since her day began (see *Her
   day* below), each against what she usually has *by this time of day* over
   the last 7 days (so 9am isn't compared with a whole day), with a badge —
-  **↑ 3 more**, **↓ 1h less** or **On track** — and the last 7 days drawn small, with
-  a dashed line at her average day. Tap a tile to open its full 7-day chart (feeds
-  open bottle volume too): a column per day, today on the right with its value.
-  Tap a day to read it out; tap again to go back. Tap the tile again to close it.
+  **↑ 3 more**, **↓ 1h less** or **On track**. A bar fills toward her usual whole
+  day, with a tick where she usually is by now; under it, *Usually 2 by now* and
+  *Avg 8 a day*.
+- **Last 7 days** — a column chart each for sleep, feeds, bottle volume, diapers and
+  solid meals (the last two once there's something to show): a column per day,
+  today on the right with its value, and a line at her average. Tap a day to read
+  it out; tap again to go back.
 - **Growing** — her latest weight, length and head size with their WHO percentiles.
   Tap it to open the Growing tab.
 
