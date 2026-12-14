@@ -391,6 +391,8 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
     (await text('.sum-solids')).includes('None in the last 7 days') && !(await p.isVisible('.sum-solids .sum-chip'))
     && (await p.locator('.sum-solids .sum-meter').count()) === 0);
   ok('a tile per tracker that counts', (await p.locator('.sum-tile').count()) === 4);
+  ok('the Today tiles come before the Right now cards', await p.evaluate(() =>
+    document.getElementById('homeSummary').getBoundingClientRect().bottom <= document.getElementById('nowCarousel').getBoundingClientRect().top));
   // Feeds: 5 so far, usually 3 by now, 6 in a whole day.
   const meter = await p.$eval('.sum-feed .sum-meter', m => ({
     fill: parseFloat(m.querySelector('i').style.width), mark: parseFloat(m.querySelector('s').style.left) }));

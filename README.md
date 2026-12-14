@@ -35,7 +35,7 @@ screen. Logging lives on **Log**; the only shortcuts here are on Right now's due
 - A header photo with her name and age. Tap 📷 to pick one; it stays on that phone
   and is never uploaded. Until one is picked, the newest milestone photo stands in.
   **Settings → Baby → Remove home photo** takes it away again.
-- **Right now** — straight under the photo, with no heading: one row of cards you swipe sideways, most urgent first,
+- **Right now** — under the Today tiles, with no heading: one row of cards you swipe sideways, most urgent first,
   that drifts on to the next card every few seconds (it holds still while you
   touch it, and under reduced motion). It holds two kinds of card:
 - *Alerts* — up to five worked out from the log:

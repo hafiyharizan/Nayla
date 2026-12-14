@@ -4,11 +4,11 @@
  * Top to bottom:
  *   a header photo   picked on this phone and kept on this phone; until one
  *                    is picked, the newest milestone photo this phone has
- *   right now        alerts and Next up, one sideways row of cards
  *   today            each tracker's total since her day began, against what
  *                    she usually has by this time of day: a bar filling
  *                    toward her usual whole day, ticked where she usually
  *                    is by now
+ *   right now        alerts and Next up, one sideways row of cards
  *   last 7 days      a column chart per tracker; tap a day to read it out
  *   growing          her latest weight, length and head size, with their
  *                    WHO percentiles
