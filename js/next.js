@@ -106,7 +106,7 @@ const Next = (() => {
     const months = Fmt.ageMonths(s.dob);
     const days = Fmt.ageDays(s.dob);
     const now = Date.now();
-    const st = Wake.state(Store.all(), months);
+    const st = Wake.current();
     // A sleep left running is not a baby asleep: Right now asks to fix it.
     const asleep = on('sleep') && st.sleeping;
     const unsure = on('sleep') && (st.forgotten || st.stale);
@@ -286,10 +286,7 @@ const Next = (() => {
     return out.sort((a, b) => RANK[a.level] - RANK[b.level] || a.due - b.due);
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  const escapeHtml = Fmt.escape;
 
   function render() {
     const list = items();

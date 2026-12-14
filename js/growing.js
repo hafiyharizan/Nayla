@@ -20,10 +20,7 @@ const Growing = (() => {
   let pickedId = null;            // the point tapped on the chart
   let rerender = () => {};
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  const escapeHtml = Fmt.escape;
 
   function anyOn() {
     return ['growth', 'milestone', 'solids'].some(t => Store.trackerOn(t));
@@ -141,7 +138,7 @@ const Growing = (() => {
     return m != null && m >= 0 && m <= Who.MAX_MONTHS;
   }
 
-  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  const cap = Fmt.cap;
 
   function readout(points, settings) {
     if (!points.length) return `No ${indicator} measured yet.`;

@@ -3,6 +3,15 @@
 const Fmt = (() => {
   const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 
+  /** Safe to put inside HTML, text or attribute. */
+  function escape(s) {
+    return String(s).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  /** "awake" -> "Awake". */
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
   /** 95m -> "1h 35m". Short and glanceable. */
   function duration(ms, { long = false } = {}) {
     if (ms == null || !Number.isFinite(ms)) return '—';
@@ -189,7 +198,7 @@ const Fmt = (() => {
   }
 
   return {
-    MIN, HOUR, DAY,
+    MIN, HOUR, DAY, escape, cap,
     duration, ago, clock, date, weekday, dayKey, dayLabel, age, ageMonths, ageDays,
     amount, toMl, fromMl,
     toKg, toCm, fromKg, fromCm, weight, length, shortDate, ageAt,

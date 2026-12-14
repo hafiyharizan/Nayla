@@ -11,10 +11,7 @@ const Alerts = (() => {
   const DAY = 86400000, HOUR = 3600000;
   const MAX_ALERTS = 5;
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  const escapeHtml = Fmt.escape;
 
   const on = type => Store.trackerOn(type);
   const babyName = () => Store.settings().name || 'Baby';
@@ -52,7 +49,7 @@ const Alerts = (() => {
 
     /* sleep */
     if (on('sleep')) {
-      const st = Wake.state(Store.all(), months);
+      const st = Wake.current();
       if (st.forgotten) {
         out.push({ id: `forgotten:${st.forgotten.id}`, level: 'warn', icon: '🌙',
           title: 'A sleep was never ended',
@@ -202,7 +199,7 @@ const Alerts = (() => {
     return `${Math.round(ms / (30.44 * DAY))} months`;
   }
 
-  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  const cap = Fmt.cap;
   function listOf(items) {
     return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
   }

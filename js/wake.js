@@ -95,5 +95,13 @@ const Wake = (() => {
     return `${target} · overtired territory`;
   }
 
-  return { rangeFor, state, hint };
+  /** Her state right now, from the whole log and her age. */
+  const current = () => state(Store.all(), Fmt.ageMonths(Store.settings().dob));
+
+  /** "1h 18m", or "—" when there's nothing to go on: a stale reading is a
+   *  gap in the log, not a real duration — "100h" reads like something is
+   *  badly wrong with the baby rather than with the log. */
+  const elapsedText = st => (st.elapsedMs == null || st.stale) ? '—' : Fmt.duration(st.elapsedMs);
+
+  return { rangeFor, state, current, elapsedText, hint };
 })();

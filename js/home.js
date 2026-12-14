@@ -17,10 +17,7 @@ const Home = (() => {
   const HEADER_ID = 'home-header';
   const MIN = 60000;
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  const escapeHtml = Fmt.escape;
 
   const on = type => Store.trackerOn(type);
 

@@ -39,10 +39,7 @@ const Sheet = (() => {
     return Number.isFinite(ts) ? ts : null;
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  const escapeHtml = Fmt.escape;
 
   /* ── rendering a declared field ──────────────────────────── */
   function label(field, settings) {

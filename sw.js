@@ -20,7 +20,7 @@
  * actually has something to clean up — the version number itself does no
  * work beyond giving that comparison something to look at.
  */
-const CACHE = 'nayla-v17';
+const CACHE = 'nayla-v18';
 const SHELL = [
   './',
   './index.html',
@@ -46,6 +46,7 @@ const SHELL = [
   './js/next.js',
   './js/alerts.js',
   './js/carousel.js',
+  './js/since.js',
   './js/home.js',
   './js/app.js',
   './icons/icon.svg',
