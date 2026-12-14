@@ -35,7 +35,7 @@ screen. Logging lives on **Log**; the only shortcuts here are on Right now's due
 - A header photo with her name and age. Tap 📷 to pick one; it stays on that phone
   and is never uploaded. Until one is picked, the newest milestone photo stands in.
   **Settings → Baby → Remove home photo** takes it away again.
-- **Right now** — one row of cards you swipe sideways, most urgent first,
+- **Right now** — under the Today tiles, with no heading: one row of cards you swipe sideways, most urgent first,
   that drifts on to the next card every few seconds (it holds still while you
   touch it, and under reduced motion). It holds two kinds of card:
 - *Alerts* — up to five worked out from the log:
@@ -64,10 +64,13 @@ screen. Logging lives on **Log**; the only shortcuts here are on Right now's due
 - **Today** — feeds, sleep, diapers and solid meals since her day began (see *Her
   day* below), each against what she usually has *by this time of day* over
   the last 7 days (so 9am isn't compared with a whole day), with a badge —
-  **↑ 3 more**, **↓ 1h less** or **On track** — and the last 7 days drawn small, with
-  a dashed line at her average day. Tap a tile to open its full 7-day chart (feeds
-  open bottle volume too): a column per day, today on the right with its value.
-  Tap a day to read it out; tap again to go back. Tap the tile again to close it.
+  **↑ 3 more**, **↓ 1h less** or **On track**. A bar fills toward her usual whole
+  day, with a tick where she usually is by now; under it, *Usually 2 by now* and
+  *Avg 8 a day*.
+- **Last 7 days** — a column chart each for sleep, feeds, bottle volume, diapers and
+  solid meals (the last two once there's something to show): a column per day,
+  today on the right with its value, and a line at her average. Tap a day to read
+  it out; tap again to go back.
 - **Growing** — her latest weight, length and head size with their WHO percentiles.
   Tap it to open the Growing tab.
 
@@ -81,6 +84,9 @@ the tab you were using.
 - A ring showing how long Nayla has been awake, filling toward the age-appropriate
   wake window, with the button to start or end a sleep beside it. It turns blue while
   she's asleep and red once she's past the window.
+- **Since last** — three cards under the ring: how long she's been awake (or
+  asleep), with a bar through her wake window and when she woke, and how long
+  since her last feed and diaper, with what it was and the time.
 - One-tap logging for a feed, diaper, sleep, bath, a dose of medicine, or a solid
   meal, and **Say it instead** for voice.
 - The most recent entries. Tap one to edit it.

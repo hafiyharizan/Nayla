@@ -91,22 +91,26 @@
       </label>
     </div>
 
-    <h2 class="section-title" id="alertsTitle">Right now</h2>
-    <!-- Alerts and Next up share one row of cards that swipes sideways and
-         drifts on by itself (carousel.js). A due card carries a shortcut to log it. -->
-    <div class="carousel" id="nowCarousel" role="region" aria-roledescription="carousel"
-         aria-labelledby="alertsTitle" tabindex="0">
-      <ul class="alerts" id="nowAlerts"></ul>
-      <ul class="next-list" id="nowNext"></ul>
-    </div>
-    <div class="carousel-dots" id="nowDots" aria-hidden="true"></div>
-
     <div class="section-head" id="summaryHead">
       <h2 class="section-title">Today</h2>
       <span class="section-meta" id="summaryMeta"></span>
     </div>
     <div class="sum-grid" id="homeSummary"></div>
-    <div id="statsBody" hidden></div>
+
+    <!-- Alerts and Next up share one row of cards that swipes sideways and
+         drifts on by itself (carousel.js). A due card carries a shortcut to log it. -->
+    <div class="carousel" id="nowCarousel" role="region" aria-roledescription="carousel"
+         aria-label="Right now" tabindex="0">
+      <ul class="alerts" id="nowAlerts"></ul>
+      <ul class="next-list" id="nowNext"></ul>
+    </div>
+    <div class="carousel-dots" id="nowDots" aria-hidden="true"></div>
+
+    <div class="section-head" id="weekHead">
+      <h2 class="section-title">Last 7 days</h2>
+      <span class="section-meta">tap a day</span>
+    </div>
+    <div id="statsBody"></div>
 
     <div class="section-head" id="growthHead" hidden>
       <h2 class="section-title">Growing</h2>
@@ -134,6 +138,8 @@
     </div>
 
     <button class="fixup" id="fixSleep" hidden></button>
+
+    <div class="since-row" id="logSince"></div>
 
     <h2 class="section-title" id="quickTitle">Log something</h2>
     <div class="quick-grid" id="quickGrid"></div>

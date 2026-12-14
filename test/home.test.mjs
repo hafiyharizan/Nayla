@@ -91,7 +91,6 @@ const hasAlert = async (p, re) => (await alertTitles(p)).some(t => re.test(t));
   ok('Home holds Right now: alerts and Next up', (await p.locator('#view-home #nowAlerts, #view-home #nowNext').count()) === 2);
   ok('…with no log buttons of its own, only shortcuts on due cards', (await p.locator('#view-home [data-log]').count()) === 0);
   ok('…and Log keeps only the logging', (await p.locator('#view-log .alerts, #view-log .next-list').count()) === 0);
-  ok('the 7-day charts wait for a tile to be tapped', !(await p.isVisible('#view-home #statsBody')));
   ok('the name is in the photo, so the plain header steps aside', !(await p.isVisible('.topbar')));
   ok('…and comes back on other tabs', await (async () => { await p.click('.tab[data-tab="history"]'); return p.isVisible('.topbar'); })());
 
@@ -388,37 +387,30 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('a whole day includes its night, unsplit', sleep.includes('Usually 2h 30m by now') && sleep.includes('Avg 11h 30m a day'), sleep);
   ok('less than usual says how much less', (await text('.sum-sleep .sum-chip')) === '↓ 30m less');
   ok('diapers on track', (await text('.sum-diaper .sum-chip')) === 'On track');
-  ok('a tracker with nothing this week says so, without empty bars',
+  ok('a tracker with nothing this week says so, without an empty bar',
     (await text('.sum-solids')).includes('None in the last 7 days') && !(await p.isVisible('.sum-solids .sum-chip'))
-    && (await p.locator('.sum-solids .sum-spark').count()) === 0);
+    && (await p.locator('.sum-solids .sum-meter').count()) === 0);
   ok('a tile per tracker that counts', (await p.locator('.sum-tile').count()) === 4);
-  ok('each tile draws the last 7 days, today last',
-    (await p.locator('.sum-feed .sum-spark i').count()) === 7 &&
-    Math.abs(parseFloat(await p.$eval('.sum-feed .sum-spark i.is-today', i => i.style.height)) - 83.3) < 0.1);
-  ok('…with her usual day as a line', await p.isVisible('.sum-feed .sum-spark s'));
+  ok('the Today tiles come before the Right now cards', await p.evaluate(() =>
+    document.getElementById('homeSummary').getBoundingClientRect().bottom <= document.getElementById('nowCarousel').getBoundingClientRect().top));
+  // Feeds: 5 so far, usually 3 by now, 6 in a whole day.
+  const meter = await p.$eval('.sum-feed .sum-meter', m => ({
+    fill: parseFloat(m.querySelector('i').style.width), mark: parseFloat(m.querySelector('s').style.left) }));
+  ok('each tile fills toward her usual whole day', Math.abs(meter.fill - 83.3) < 0.1, JSON.stringify(meter));
+  ok('…ticked where she usually is by now', Math.abs(meter.mark - 50) < 0.1, JSON.stringify(meter));
 
-  // The 7-day charts: a tile opens its own, and only one is open at a time.
+  // Last 7 days: every chart, all the time, under the tiles.
   const chartTitles = () => p.$$eval('#statsBody .stat-block h3', hs => hs.map(h => h.textContent).join());
-  await p.click('.sum-sleep');
-  ok('tapping a tile opens its 7-day chart', (await chartTitles()) === 'Sleep per day', await chartTitles());
-  {
-    // Sleep is on the top row: its chart opens under that row, above Diapers.
-    const [tile, chart, below] = await Promise.all(['.sum-sleep', '#statsBody', '.sum-diaper']
-      .map(s => p.$eval(s, e => e.getBoundingClientRect().top)));
-    ok('…right under the row it was tapped in', chart > tile && chart < below, `${tile} ${chart} ${below}`);
-  }
-  ok('…and marks the tile open', (await p.getAttribute('.sum-sleep', 'aria-expanded')) === 'true');
+  ok('a 7-day chart per tracker, always shown', (await chartTitles()) === 'Sleep per day,Feeds per day,Diapers per day',
+    await chartTitles());
+  ok('…under a Last 7 days heading, below the tiles', await p.isVisible('#weekHead') && await p.evaluate(() =>
+    document.getElementById('statsBody').getBoundingClientRect().top > document.getElementById('homeSummary').getBoundingClientRect().bottom));
   const sleepChart = p.locator('#statsBody .stat-block', { hasText: 'Sleep per day' });
   await sleepChart.locator('[data-col="5"]').click();
   ok('yesterday holds its whole night', (await sleepChart.locator('.chart-readout').textContent()) === `${await p.evaluate(() =>
     new Date(2026, 9, 30).toLocaleDateString([], { weekday: 'long' }))} · 11h 30m`, await sleepChart.locator('.chart-readout').textContent());
   await sleepChart.locator('[data-col="5"]').click();
   ok('tapping it again goes back', (await sleepChart.locator('.chart-readout').textContent()) === 'Usually 11h 30m a day');
-  await p.click('.sum-feed');
-  ok('another tile swaps the chart', (await chartTitles()) === 'Feeds per day', await chartTitles());
-  await p.click('.sum-feed');
-  ok('tapping the open tile closes it', !(await p.isVisible('#statsBody')));
-  await p.click('.sum-feed');
   const feedChart = p.locator('#statsBody .stat-block', { hasText: 'Feeds per day' });
   ok('the chart reads out her usual day', (await feedChart.locator('.chart-readout').textContent()) === 'Usually 6 a day');
   ok("today's column carries its value", (await feedChart.locator('.c-cap').textContent()) === '5');
@@ -593,6 +585,31 @@ const nextOf = async (p, key) => (await nextItems(p)).find(i => i.key === key);
   ok('a merged one can be looked up by id', r.merged === 1 && r.found === 'diaper');
   ok('tomorrow is called tomorrow', r.tomorrow === 'Tomorrow', r.tomorrow);
   ok('History still calls today Today', r.today === 'Today', r.today);
+  await ctx.close();
+}
+
+{
+  // The since-last cards live on Log, above the buttons; Home stays the overview.
+  const now = Date.now();
+  const { ctx, p } = await phone('since-cards', { records: [
+    { type: 'sleep', at: now - 3 * H, end: now - 75 * 60000 },
+    { type: 'feed', at: now - 50 * 60000, data: { method: 'bottle', amount: 120 } },
+    { type: 'diaper', at: now - 4 * H, data: { kind: 'wet' } },
+  ] });
+  await p.click('.tab[data-tab="home"]');
+  ok('Home has no since-last cards', (await p.locator('#view-home .since').count()) === 0);
+  ok('…and no "Right now" heading over its cards', (await p.locator('#view-home h2', { hasText: 'Right now' }).count()) === 0
+    && (await p.getAttribute('#nowCarousel', 'aria-label')) === 'Right now');
+  await onLog(p);
+  const card = async t => (await p.textContent(`#logSince .since-${t}`)).replace(/\s+/g, ' ').trim();
+  const feed = await card('feed');
+  ok('Log: the feed card says how long, what and when', /Since feed 50m Bottle · 120 ml at \d/.test(feed), feed);
+  ok('…the diaper card too', /Since diaper 4h Wet at \d/.test(await card('diaper')), await card('diaper'));
+  ok('…and the awake card shows her window', /Awake 1h 15m/.test(await card('sleep')) && await p.isVisible('#logSince .since-sleep .since-bar'));
+  ok('…sitting above the log buttons', await p.evaluate(() =>
+    document.getElementById('logSince').getBoundingClientRect().bottom <= document.getElementById('quickGrid').getBoundingClientRect().top));
+  await p.click('#sleepToggle'); await p.waitForTimeout(150);
+  ok('starting a sleep turns the card to Asleep', / Asleep /.test(' ' + await card('sleep')), await card('sleep'));
   await ctx.close();
 }
 
